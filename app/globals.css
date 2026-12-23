@@ -12,3 +12,4 @@ input[type=range],input[type=checkbox]{accent-color:var(--color-berry)}
 .btn:disabled{opacity:.45;cursor:default}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:767px){body:has(.shared-view) header{display:none}}

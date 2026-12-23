@@ -15,7 +15,7 @@ export function SharedPlayer({ items, prefs }: { items: Media[]; prefs: Record<s
   });
   return (
     <Ctx.Provider value={{ items, uploads: [], loading: false, error: "", add: async () => {}, remove: async () => {} }}>
-      <RetroPlayer shared />
+      <div className="shared-view"><RetroPlayer shared /></div>
     </Ctx.Provider>
   );
 }

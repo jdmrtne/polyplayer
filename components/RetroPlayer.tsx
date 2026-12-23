@@ -18,7 +18,7 @@ export function RetroPlayer({ startId, shared }: { startId?: string; shared?: bo
   const [, setSaves] = useState(0);
   const [playing, setPlaying] = useState(false), [time, setTime] = useState(0), [length, setLength] = useState(0);
   const [shuffle, setShuffle] = useState(false), [repeat, setRepeat] = useState<(typeof REPEAT)[number]>("off");
-  const [noGl, setNoGl] = useState(false);
+  const [noGl, setNoGl] = useState(false), [muted, setMuted] = useState(false);
   const image = useRef<HTMLImageElement>(null);
   const stage = useRef<HTMLDivElement>(null), video = useRef<HTMLVideoElement>(null);
 
@@ -116,8 +116,11 @@ export function RetroPlayer({ startId, shared }: { startId?: string; shared?: bo
               <button className="btn" title="Repeat" aria-pressed={repeat !== "off"} onClick={() => setRepeat(REPEAT[(REPEAT.indexOf(repeat) + 1) % 3])}><Icon name="repeat" />Repeat: {repeat}</button>
             </div>
             {isVideo && <>
-              <label className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-2">Volume <input type="range" className="w-full" min={0} max={1} step={0.05} value={volume} onChange={e => setVolume(+e.target.value)} /></label>
-              <label className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-2">Speed <select className="btn w-full" value={speed} onChange={e => setSpeed(+e.target.value)}>{[0.5, 1, 1.25, 1.5, 2].map(x => <option key={x} value={x}>{x}x</option>)}</select></label>
+              <div className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-2">
+                <button className="btn !px-0" aria-label={muted ? "Unmute" : "Mute"} title={muted ? "Unmute" : "Mute"} aria-pressed={muted} onClick={() => setMuted(!muted)}><svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />{muted || volume === 0 ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M17 8.500a5 5 0 0 1 0 7M20 6a9 9 0 0 1 0 12" />}</svg></button>
+                <input aria-label="Volume" type="range" className="h-8 w-full" min={0} max={1} step={0.05} value={muted ? 0 : volume} onChange={e => { setMuted(false); setVolume(+e.target.value); }} />
+              </div>
+              <label className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-2" title="Speed"><svg aria-hidden className="justify-self-center" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-5" /></svg><select aria-label="Speed" className="btn w-full" value={speed} onChange={e => setSpeed(+e.target.value)}>{[0.5, 1, 1.25, 1.5, 2].map(x => <option key={x} value={x}>{x}x</option>)}</select></label>
             </>}
   </>;
   return (
@@ -130,7 +133,7 @@ export function RetroPlayer({ startId, shared }: { startId?: string; shared?: bo
           <div className={`flex flex-col rounded-2xl border-4 border-rose bg-ink p-1 ${big ? "" : "md:p-2"}`}>
             <div style={{ "--r": ratio } as React.CSSProperties} className={`relative grid min-h-0 place-items-center overflow-hidden text-white ${big ? "aspect-[var(--r)] w-[min(100cqw_-_16px,(100cqh_-_16px)_*_var(--r))]" : "max-md:aspect-[var(--r)] max-md:w-[min(100cqw_-_16px,(100cqh_-_16px)_*_var(--r))] md:h-[58vh]"}`}>
               {!m.url ? <p className="p-4 text-center">{m.name} could not be opened. Reload the page to try again.</p>
-                : isVideo ? <video key={m.id} ref={video} crossOrigin="anonymous" src={m.url} playsInline autoPlay={playing} onClick={toggle} onEnded={ended}
+                : isVideo ? <video key={m.id} ref={video} crossOrigin="anonymous" src={m.url} playsInline autoPlay={playing} muted={muted} onClick={toggle} onEnded={ended}
                     onPlay={() => setPlaying(true)} onPause={e => { if (!e.currentTarget.ended) setPlaying(false); }}
                     onTimeUpdate={e => { setTime(e.currentTarget.currentTime); setLength(e.currentTarget.duration || 0); }}
                     onLoadedMetadata={e => { const v = e.currentTarget; setRatio(v.videoWidth / v.videoHeight || 16 / 9); setLength(v.duration); v.volume = volume; v.playbackRate = speed; }}

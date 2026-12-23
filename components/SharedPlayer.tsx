@@ -44,16 +44,15 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
   const show = (o: Open) => { setPicked(null); setOpen(o); };
 
   const extras = <div className="mt-2 flex flex-wrap justify-center gap-2 text-sm">
-    {hasLetter && <button className="btn" onClick={() => show("letter")}>💌 Letter</button>}
     {gift.on.notes && gift.notes.length > 0 && <button className="btn" onClick={() => show("notes")}>Open when…</button>}
     {gift.on.voice && gift.voice && <button className="btn" onClick={() => show("voice")}>🎙 Voice</button>}
     {hasSong && <button className="btn" aria-label="Song" aria-pressed={!quiet} onClick={() => setQuiet(!quiet)}>♫</button>}
   </div>;
   const note = picked === null ? null : gift.notes[picked];
-  const overlay = open && <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/40 p-2">
-    <div role="dialog" className="window flex max-h-[80dvh] w-full max-w-md flex-col">
+  const overlay = open && <div className={`fixed inset-0 z-[70] flex justify-center bg-ink/40 p-4 ${open === "letter" ? "items-center" : "items-end"}`}>
+    <div role="dialog" className={`window flex w-full flex-col ${open === "letter" ? "h-[min(30rem,80dvh)] max-w-sm" : "max-h-[80dvh] max-w-md"}`}>
       <h2 className="titlebar">{open === "letter" ? "For you" : open === "voice" ? "Listen" : note?.title || "Open when…"}<button className="btn" aria-label="Close" onClick={() => setOpen(null)}>✕</button></h2>
-      <div className="overflow-y-auto p-4 font-bold">
+      <div className="min-h-0 grow overflow-y-auto p-4 font-bold">
         {open === "letter" ? <Typed text={gift.letter} />
           : open === "voice" ? <audio data-voice controls src={gift.voice} className="w-full" />
           : note ? <p className="whitespace-pre-line">{note.text}</p>
@@ -67,7 +66,7 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
       <div ref={root} className="shared-view" onClickCapture={() => { if (!touched) begin(); }}>
         {hasSong && <audio ref={song} src={gift.song} loop />}
         {started
-          ? <RetroPlayer shared captions={gift.on.captions ? gift.captions : undefined} extras={extras} overlay={overlay} onEnd={() => hasLetter && show("letter")} />
+          ? <RetroPlayer shared captions={gift.on.captions ? gift.captions : undefined} extras={extras} overlay={overlay} onEnd={() => hasLetter && show("letter")} onLetter={hasLetter ? () => show("letter") : undefined} />
           : <StartScreen name={gift.name} days={days} photo={gift.photo || items.find(i => i.type === "photo" && i.url)?.url} onStart={() => { begin(); setStarted(true); }} />}
       </div>
     </Ctx.Provider>

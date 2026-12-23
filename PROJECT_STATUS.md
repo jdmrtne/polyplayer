@@ -1,3 +1,7 @@
+## Mobile pass
+Burger menu, collapsible controls, settings and playlist, preview follows media shape, fullscreen fallback, favicon.
+Checked at 393px and 1100px in headless Chromium; not on a real iPhone.
+
 ## Pink kawaii redesign
 Restyled nav, player, library (thumbnails, multi-select delete), upload, sign-in. No Supabase, SQL or shader changes.
 Tested with stand-in media: build, 360px and 1100px widths, play, style switch. Live Supabase flows NOT retested.

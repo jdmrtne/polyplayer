@@ -65,6 +65,7 @@ export function RetroPlayer({ startId, shared }: { startId?: string; shared?: bo
     if (document.fullscreenElement) { document.exitFullscreen(); return; }
     if (!big) stage.current?.requestFullscreen?.().catch(() => {});
     setBig(!big);
+    setMore(false);
   };
   useEffect(() => {
     const sync = () => { if (!document.fullscreenElement) setBig(false); };
@@ -138,17 +139,19 @@ export function RetroPlayer({ startId, shared }: { startId?: string; shared?: bo
             <button className="btn btn-main !min-h-14 !min-w-14" aria-label={playing ? "Pause" : "Play"} title="Play or pause (Space)" onClick={toggle}><Icon name={playing ? "pause" : "play"} /></button>
             <button className="btn" aria-label="Next" title="Next (N)" onClick={() => go(1)}><Icon name="next" /></button>
           </div>
-          <div className={`${big ? "flex mt-2 flex-wrap items-center justify-center gap-3 text-sm font-bold" : `${more ? "flex" : "hidden"} mt-2 flex-wrap items-center justify-center gap-3 text-sm font-bold max-md:absolute max-md:inset-x-2 max-md:top-14 max-md:z-20 max-md:rounded-2xl max-md:border-2 max-md:border-rose max-md:bg-white max-md:p-3 max-md:shadow-lg md:flex`}`}>
-            <button className="btn" aria-label="Shuffle" title="Shuffle" aria-pressed={shuffle} onClick={() => { setId(m.id); setShuffle(!shuffle); }}><Icon name="shuffle" /></button>
-            <button className="btn" title="Repeat" aria-pressed={repeat !== "off"} onClick={() => setRepeat(REPEAT[(REPEAT.indexOf(repeat) + 1) % 3])}><Icon name="repeat" />{repeat}</button>
+          {big && <button className="btn mx-auto mt-2 shrink-0" aria-expanded={more} onClick={() => setMore(!more)}>Settings {more ? "▴" : "▾"}</button>}
+          <div className={`${more ? "grid" : "hidden"} mt-2 gap-2 text-sm font-bold ${big ? "mx-auto w-full max-w-sm shrink-0" : "max-md:absolute max-md:inset-x-2 max-md:top-14 max-md:z-20 max-md:rounded-2xl max-md:border-2 max-md:border-rose max-md:bg-white max-md:p-3 max-md:shadow-lg md:mx-auto md:grid md:w-full md:max-w-sm"}`}>
+            <div className="grid grid-cols-2 gap-2">
+              <button className="btn" title="Shuffle" aria-pressed={shuffle} onClick={() => { setId(m.id); setShuffle(!shuffle); }}><Icon name="shuffle" />Shuffle</button>
+              <button className="btn" title="Repeat" aria-pressed={repeat !== "off"} onClick={() => setRepeat(REPEAT[(REPEAT.indexOf(repeat) + 1) % 3])}><Icon name="repeat" />Repeat: {repeat}</button>
+            </div>
             {isVideo && <>
-              <label className="flex items-center gap-2">Volume <input type="range" min={0} max={1} step={0.05} value={volume} onChange={e => setVolume(+e.target.value)} /></label>
-              <label className="flex items-center gap-2">Speed <select className="btn" value={speed} onChange={e => setSpeed(+e.target.value)}>{[0.5, 1, 1.25, 1.5, 2].map(x => <option key={x} value={x}>{x}x</option>)}</select></label>
+              <label className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-2">Volume <input type="range" className="w-full" min={0} max={1} step={0.05} value={volume} onChange={e => setVolume(+e.target.value)} /></label>
+              <label className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-2">Speed <select className="btn w-full" value={speed} onChange={e => setSpeed(+e.target.value)}>{[0.5, 1, 1.25, 1.5, 2].map(x => <option key={x} value={x}>{x}x</option>)}</select></label>
             </>}
+            {big && <div className="-mx-2">{styles}</div>}
+            {big && !shared && <details className="window"><summary className="titlebar cursor-pointer">Player Settings</summary><div className="max-h-[30vh] overflow-y-auto">{sliders}</div></details>}
           </div>
-          {big && <div className="mt-2">{styles}
-            {!shared && <details className="window"><summary className="titlebar cursor-pointer">Player Settings</summary><div className="max-h-[30vh] overflow-y-auto">{sliders}</div></details>}
-          </div>}
         </div>
       </section>
       </div>

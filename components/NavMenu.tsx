@@ -7,6 +7,7 @@ import { SignOut } from "./SignOut";
 export function NavMenu() {
   const [open, setOpen] = useState(false), path = usePathname();
   useEffect(() => setOpen(false), [path]);
+  if (path.startsWith("/share/")) return null;
   return (<>
     <button className="btn md:hidden" aria-label="Menu" aria-expanded={open} aria-controls="nav" onClick={() => setOpen(!open)}>{open ? "✕" : "☰"}</button>
     <nav id="nav" className={`${open ? "flex" : "hidden"} w-full flex-col gap-2 md:flex md:w-auto md:flex-row`}>

@@ -68,7 +68,7 @@ function useStore() {
   }
   return { items, uploads, loading, error, add, remove };
 }
-const Ctx = createContext<ReturnType<typeof useStore> | null>(null);
+export const Ctx = createContext<ReturnType<typeof useStore> | null>(null);
 export const useMedia = () => useContext(Ctx)!;
 export function MediaProvider({ children }: { children: React.ReactNode }) {
   return <Ctx.Provider value={useStore()}>{children}</Ctx.Provider>;

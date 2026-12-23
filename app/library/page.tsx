@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMedia } from "@/components/MediaStore";
 import { Pixel } from "@/components/Pixel";
 import { Thumb } from "@/components/Thumb";
+import { ShareLink } from "@/components/ShareLink";
 import { mb } from "@/lib/media";
 
 export default function Library() {
@@ -20,6 +21,7 @@ export default function Library() {
     <section className="window">
       <h1 className="titlebar">Media library <Link href="/upload" className="btn btn-main">Upload</Link></h1>
       <div className="p-3">
+        <ShareLink />
         <div className="mb-3 flex flex-wrap gap-2">
           <input aria-label="Search by name" placeholder="Search your media…" value={q} onChange={e => setQ(e.target.value)} className="btn grow !justify-start" />
           {[["all", "All"], ["photo", "Photos"], ["video", "Videos"]].map(([v, l]) => <button key={v} className="btn" aria-pressed={type === v} onClick={() => setType(v)}>{l}</button>)}

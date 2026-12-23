@@ -24,4 +24,4 @@ export async function middleware(req: NextRequest) {
   res.cookies.getAll().forEach(c => redirect.cookies.set(c));
   return redirect;
 }
-export const config = { matcher: ["/", "/library/:path*", "/upload/:path*", "/player/:path*", "/reset-password", "/login", "/register", "/forgot-password"] };
+export const config = { matcher: ["/", "/gift", "/library/:path*", "/upload/:path*", "/player/:path*", "/reset-password", "/login", "/register", "/forgot-password"] };

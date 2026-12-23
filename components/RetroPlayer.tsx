@@ -132,7 +132,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
         <div className={`flex min-h-0 grow flex-col p-3 ${big ? "pb-10" : "max-md:pb-10 md:block"}`}>
           <div className={`flex grow items-center justify-center ${big ? "min-h-[40vh] [container-type:size]" : "min-h-0 max-md:[container-type:size] md:block"}`}>
           <div className={`flex flex-col rounded-2xl border-4 border-rose bg-ink p-1 ${big ? "" : "md:p-2"}`}>
-            <div style={{ "--r": ratio } as React.CSSProperties} className={`relative grid min-h-0 place-items-center overflow-hidden text-white ${big ? "aspect-[var(--r)] w-[min(100cqw_-_16px,(100cqh_-_16px)_*_var(--r))]" : "max-md:aspect-[var(--r)] max-md:w-[min(100cqw_-_16px,(100cqh_-_16px)_*_var(--r))] md:h-[58vh]"}`}>
+            <div style={{ "--r": ratio } as React.CSSProperties} className={`relative grid min-h-0 place-items-center overflow-hidden text-white ${big ? "aspect-[var(--r)] w-[min(100cqw_-_16px,(100cqh_-_16px)_*_var(--r))]" : "max-md:aspect-[var(--r)] max-md:w-[min(100cqw_-_16px,(100cqh_-_16px)_*_var(--r))] md:h-[max(16rem,calc(100dvh-26rem))]"}`}>
               {!m.url ? <p className="p-4 text-center">{m.name} could not be opened. Reload the page to try again.</p>
                 : isVideo ? <video key={m.id} ref={video} crossOrigin="anonymous" src={m.url} playsInline autoPlay={playing} muted={muted} onClick={toggle} onEnded={ended}
                     onPlay={() => setPlaying(true)} onPause={e => { if (!e.currentTarget.ended) setPlaying(false); }}
@@ -157,7 +157,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
             <button className={`absolute right-0 grid h-11 w-11 place-items-center text-berry ${big ? "" : "md:hidden"}`} aria-label="Settings" title="Settings" onClick={() => setSheet("settings")}><svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2.5" /><circle cx="12" cy="12" r="2.5" /><circle cx="12" cy="19" r="2.5" /></svg></button>
           </div>
           {extras}
-          {!big && <div className="mx-auto mt-2 hidden w-full max-w-sm gap-2 text-sm font-bold md:grid">{controls}</div>}
+          {!big && <div className="mx-auto mt-2 hidden w-full max-w-3xl items-center justify-center gap-3 text-sm font-bold md:flex [&>*:nth-child(2)]:flex-1 [&>*:nth-child(3)]:w-36">{controls}</div>}
         </div>
       </section>
       {overlay}
@@ -174,18 +174,18 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
         </div>
       </div>}
       </div>
-      <aside className="space-y-4 md:row-span-2">
+      <aside className="space-y-4 md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto">
         <div className="window max-md:hidden"><h2 className="titlebar">Choose your style</h2>
           {styles}
           <p className="px-3 pb-3 text-sm">{noGl ? "Effects are unavailable in this browser, so the original is shown. Reload to retry." : "Your original file is not changed."}</p>
         </div>
+        <details ref={listBox} className="window min-w-0 max-md:hidden"><summary className="titlebar cursor-pointer">Playlist <span>{items.indexOf(m) + 1} / {items.length}</span></summary>
+          {playlist}
+        </details>
         {!shared && <details ref={settingsBox} className="window max-md:hidden"><summary className="titlebar cursor-pointer">Player Settings</summary>
           {sliders}
         </details>}
       </aside>
-      <details ref={listBox} className="window min-w-0 max-md:hidden"><summary className="titlebar cursor-pointer">Playlist <span>{items.indexOf(m) + 1} / {items.length}</span></summary>
-        {playlist}
-      </details>
     </div>
   );
 }

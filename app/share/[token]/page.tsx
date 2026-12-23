@@ -24,6 +24,7 @@ export default async function Share({ params }: { params: Promise<{ token: strin
     ? (await db.storage.from(BUCKET).createSignedUrl(path, 21600)).data?.signedUrl ?? "" : "";
   const visible: Gift = { on: gift.on, name: gift.on.start ? gift.name : "", since: gift.on.start ? gift.since : "",
     captions: gift.on.captions ? gift.captions : {}, letter: gift.on.letter ? gift.letter : "", notes: gift.on.notes ? gift.notes : [],
-    song: await sign(gift.on.song, gift.song), voice: await sign(gift.on.voice, gift.voice) };
+    song: await sign(gift.on.song, gift.song), voice: await sign(gift.on.voice, gift.voice),
+    photo: await sign(gift.on.start, gift.photo) };
   return <SharedPlayer items={items} prefs={share.prefs} gift={visible} />;
 }

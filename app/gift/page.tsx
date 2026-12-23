@@ -12,6 +12,11 @@ const box = "w-full rounded-xl border-2 border-rose bg-white p-2 font-normal";
 export default function GiftEditor() {
   const { items } = useMedia();
   const [g, setG] = useState<Gift>(EMPTY), [ready, setReady] = useState(false), [note, setNote] = useState("");
+  const [preview, setPreview] = useState("");
+  useEffect(() => {
+    setPreview("");
+    if (g.photo) supabase().storage.from(BUCKET).createSignedUrl(g.photo, 21600).then(r => setPreview(r.data?.signedUrl ?? ""));
+  }, [g.photo]);
   const set = (p: Partial<Gift>) => { setG(x => ({ ...x, ...p })); setNote("Not saved yet."); };
 
   useEffect(() => { (async () => {
@@ -26,9 +31,10 @@ export default function GiftEditor() {
     const { error } = await db.from("gifts").upsert({ user_id: user.id, data: next });
     setNote(error ? `Could not save: ${error.message}` : "Saved.");
   }
-  async function upload(key: "song" | "voice", file?: File) {
+  async function upload(key: "song" | "voice" | "photo", file?: File) {
     if (!file) return;
-    if (!file.type.startsWith("audio/") || file.size > MAX_BYTES) return setNote("Choose an audio file under 50 MB.");
+    const ok = key === "photo" ? ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type) : file.type.startsWith("audio/");
+    if (!ok || file.size > MAX_BYTES) return setNote(key === "photo" ? "Choose a JPG, PNG, WebP or GIF under 50 MB." : "Choose an audio file under 50 MB.");
     const db = supabase(), user = (await db.auth.getSession()).data.session?.user;
     if (!user) return setNote("Log in again.");
     setNote("Uploading…");
@@ -48,6 +54,11 @@ export default function GiftEditor() {
     <input type="file" accept="audio/*" onChange={e => upload(key, e.target.files?.[0])} />
     <p className="text-sm">{g[key] ? "Uploaded. Choose another file to replace it." : "No file yet."}</p>
   </>;
+  async function removePhoto() {
+    const old = g.photo, next = { ...g, photo: "" };
+    setG(next); await save(next);
+    await supabase().storage.from(BUCKET).remove([old]);
+  }
   const editNote = (i: number, p: Partial<Gift["notes"][number]>) => set({ notes: g.notes.map((n, k) => k === i ? { ...n, ...p } : n) });
 
   if (!ready) return <p role="status">{note || "Loading…"}</p>;
@@ -57,6 +68,10 @@ export default function GiftEditor() {
       {section("start", "Opening screen", <>
         <label className="block">Her name<input className={box} value={g.name} onChange={e => set({ name: e.target.value })} /></label>
         <label className="block">Together since<input type="date" className={box} value={g.since} onChange={e => set({ since: e.target.value })} /></label>
+        <label className="block">Start screen photo<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="block w-full" onChange={e => { upload("photo", e.target.files?.[0]); e.target.value = ""; }} /></label>
+        {preview && <img src={preview} alt="Start screen photo" className="aspect-square w-40 rounded-md object-cover" />}
+        {g.photo ? <button className="text-sm underline" onClick={removePhoto}>Remove photo</button>
+          : <p className="text-sm">No photo chosen, so your first uploaded memory photo is used.</p>}
       </>)}
       {section("captions", "Captions", items.length ? items.map(m => <label key={m.id} className="flex items-center gap-2">
         <Thumb m={m} className="h-12 w-16 shrink-0 rounded-md" />

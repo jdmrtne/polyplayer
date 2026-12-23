@@ -68,7 +68,7 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
         {hasSong && <audio ref={song} src={gift.song} loop />}
         {started
           ? <RetroPlayer shared captions={gift.on.captions ? gift.captions : undefined} extras={extras} overlay={overlay} onEnd={() => hasLetter && show("letter")} />
-          : <StartScreen name={gift.name} days={days} photo={items.find(i => i.type === "photo" && i.url)?.url} onStart={() => { begin(); setStarted(true); }} />}
+          : <StartScreen name={gift.name} days={days} photo={gift.photo || items.find(i => i.type === "photo" && i.url)?.url} onStart={() => { begin(); setStarted(true); }} />}
       </div>
     </Ctx.Provider>
   );

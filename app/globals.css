@@ -1,0 +1,15 @@
+@import "tailwindcss";
+@theme{--color-shell:#FFF9F5;--color-ink:#39263D;--color-grape:#B94D78;--color-berry:#B94D78;--color-cotton:#F8BBD0;--color-blush:#FCE4EC;--color-rose:#EFA4BE;--font-pixel:Silkscreen,monospace;--font-body:Nunito,system-ui,sans-serif}
+body{background:var(--color-shell);color:var(--color-ink);font-family:var(--font-body)}
+:focus-visible,.pick:focus-within{outline:3px solid var(--color-berry);outline-offset:2px}
+input[type=range],input[type=checkbox]{accent-color:var(--color-berry)}
+@layer components{
+.window{background:#fff;border:2px solid var(--color-rose);border-radius:1.1rem;box-shadow:0 4px 14px #b94d7822;overflow:hidden}
+.titlebar{display:flex;align-items:center;justify-content:space-between;gap:.5rem;background:var(--color-blush);border-bottom:2px solid var(--color-cotton);padding:.4rem .8rem;font-weight:800}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-height:2.75rem;min-width:2.75rem;border:2px solid var(--color-rose);border-radius:999px;padding:.35rem .9rem;background:#fff;font-weight:700;cursor:pointer;transition:transform .15s,background .15s}
+.btn:hover:not(:disabled){background:var(--color-blush);transform:translateY(-1px)}
+.btn[aria-pressed=true],.btn[aria-pressed=true]:hover:not(:disabled),.btn-main,.btn-main:hover:not(:disabled){background:var(--color-berry);border-color:var(--color-berry);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:767px){body:has(.shared-view) header{display:none}}

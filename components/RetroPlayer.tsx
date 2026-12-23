@@ -2,8 +2,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMedia } from "./MediaStore";
 import { Mode, MODES } from "@/lib/media";
+import { RetroCanvas } from "./RetroCanvas";
+import { GAMEBOY_DEFAULTS } from "@/lib/gl/engine";
 
-const SETTINGS = ["Pixel intensity", "Color intensity", "Dithering", "Resolution", "Brightness", "Contrast"];
+const SLIDERS = [["resolution", "Resolution", 80, 320, 8], ["brightness", "Brightness", -0.4, 0.4, 0.05], ["contrast", "Contrast", 0.5, 2, 0.05], ["dithering", "Dithering", 0, 1, 0.1]] as const;
 const REPEAT = ["off", "all", "one"] as const;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
@@ -13,6 +15,8 @@ export function RetroPlayer({ startId }: { startId?: string }) {
   const [playing, setPlaying] = useState(false), [time, setTime] = useState(0), [length, setLength] = useState(0);
   const [volume, setVolume] = useState(1), [speed, setSpeed] = useState(1);
   const [shuffle, setShuffle] = useState(false), [repeat, setRepeat] = useState<(typeof REPEAT)[number]>("off");
+  const [settings, setSettings] = useState(GAMEBOY_DEFAULTS), [noGl, setNoGl] = useState(false);
+  const image = useRef<HTMLImageElement>(null);
   const frame = useRef<HTMLDivElement>(null), video = useRef<HTMLVideoElement>(null);
 
   const order = useMemo(() => {
@@ -66,17 +70,19 @@ export function RetroPlayer({ startId }: { startId?: string }) {
   if (loading) return <p>Loading your library…</p>;
   if (!m) return <p>Your playlist is empty. Add files to start playing.</p>;
   const isVideo = m.type === "video";
+  const effect = mode === "gameboy" && !noGl && !!m.url;
   return (
     <div className="grid gap-4 md:grid-cols-[1fr_16rem]">
       <section>
         <div ref={frame} className="flex flex-col rounded-2xl p-4" style={{ background: MODES[mode].bezel }}>
-          <div className="grid h-[55vh] min-h-0 grow place-items-center bg-black text-white">
+          <div className="relative grid h-[55vh] min-h-0 grow place-items-center bg-black text-white">
             {!m.url ? <p className="p-4 text-center">{m.name} could not be opened. Reload the page to try again.</p>
-              : isVideo ? <video key={m.id} ref={video} src={m.url} playsInline autoPlay={playing} onClick={toggle} onEnded={ended}
+              : isVideo ? <video key={m.id} ref={video} crossOrigin="anonymous" src={m.url} playsInline autoPlay={playing} onClick={toggle} onEnded={ended}
                   onPlay={() => setPlaying(true)} onTimeUpdate={e => { setTime(e.currentTarget.currentTime); setLength(e.currentTarget.duration || 0); }}
                   onLoadedMetadata={e => { const v = e.currentTarget; setLength(v.duration); v.volume = volume; v.playbackRate = speed; }}
-                  className="h-full min-h-0 w-full object-contain" />
-              : <img src={m.url} alt={m.name} className="h-full min-h-0 w-full object-contain" />}
+                  className={`h-full min-h-0 w-full object-contain ${effect ? "opacity-0" : ""}`} />
+              : <img key={m.id} ref={image} crossOrigin="anonymous" src={m.url} alt={m.name} className={`h-full min-h-0 w-full object-contain ${effect ? "opacity-0" : ""}`} />}
+            {effect && <RetroCanvas source={() => video.current ?? image.current} settings={settings} onFail={() => setNoGl(true)} />}
           </div>
         </div>
         {isVideo && <div className="mt-2 flex items-center gap-2 text-sm">
@@ -103,8 +109,12 @@ export function RetroPlayer({ startId }: { startId?: string }) {
       <aside>
         <h2 className="font-pixel mb-2">Style</h2>
         <div className="flex flex-wrap gap-2">{(Object.keys(MODES) as Mode[]).map(k => <button key={k} className="btn" aria-pressed={mode === k} onClick={() => setMode(k)}>{MODES[k].label}</button>)}</div>
-        <p className="my-2 text-sm">Picture effects are not built yet. Your choice only changes the frame color.</p>
-        {SETTINGS.map(l => <label key={l} className="block text-sm opacity-60">{l}<input type="range" disabled className="w-full" /></label>)}
+        <p className="my-2 text-sm">{noGl ? "Effects are unavailable in this browser, so the original is shown. Reload to retry." : mode === "gameboy" ? "Your original file is not changed." : "This effect is not built yet, so the original is shown."}</p>
+        {mode === "gameboy" && <>
+          {SLIDERS.map(([key, label, min, max, step]) => <label key={key} className="block text-sm">{label}
+            <input type="range" className="w-full" min={min} max={max} step={step} value={settings[key]} onChange={e => setSettings({ ...settings, [key]: +e.target.value })} /></label>)}
+          <button className="btn mt-2" onClick={() => setSettings(GAMEBOY_DEFAULTS)}>Reset</button>
+        </>}
       </aside>
     </div>
   );

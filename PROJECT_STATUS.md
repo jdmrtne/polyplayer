@@ -1,3 +1,8 @@
+## Phase 5: WebGL engine and Game Boy
+Shader for video and photos, resolution, brightness, contrast, dithering, fallback to original.
+Tested with stand-in media in headless Chromium: palette output, frames update during playback, photo, style switching.
+NOT tested: real Supabase signed URLs (CORS), phones, real GPUs, context loss, large images.
+
 ## Phase 4: player controls
 Play/pause, seek, volume, speed, previous/next, shuffle, repeat (off/all/one), photo slideshow (5 s), fullscreen, keyboard shortcuts.
 Browser-tested with stand-in media (play, pause, speed, seek, next, previous, N key, auto-advance). Shuffle, repeat modes, fullscreen, volume, slideshow and phones NOT tested.

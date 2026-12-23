@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Ctx } from "./MediaStore";
 import { RetroPlayer } from "./RetroPlayer";
+import { StartScreen } from "./StartScreen";
 import { Media } from "@/lib/media";
 import { Prefs, START, readPrefs, writePrefs } from "@/lib/prefs";
 import { Gift } from "@/lib/gift";
@@ -67,11 +68,7 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
         {hasSong && <audio ref={song} src={gift.song} loop />}
         {started
           ? <RetroPlayer shared captions={gift.on.captions ? gift.captions : undefined} extras={extras} overlay={overlay} onEnd={() => hasLetter && show("letter")} />
-          : <div className="window mx-auto max-w-md space-y-4 p-6 text-center">
-              <p className="font-pixel text-2xl text-berry">Happy monthsary{gift.name && `, ${gift.name}`}</p>
-              {days !== null && <p className="font-bold">Player 1 + Player 2: {days} days</p>}
-              <button className="btn btn-main font-pixel" onClick={() => { begin(); setStarted(true); }}>Press start</button>
-            </div>}
+          : <StartScreen name={gift.name} days={days} onStart={() => { begin(); setStarted(true); }} />}
       </div>
     </Ctx.Provider>
   );

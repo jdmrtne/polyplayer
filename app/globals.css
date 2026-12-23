@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@theme{--color-shell:#d9d6e3;--color-ink:#221c35;--color-grape:#4b3b8f;--color-berry:#a3245f;--font-pixel:Silkscreen,monospace;--font-body:"Atkinson Hyperlegible",system-ui,sans-serif}
+body{background:var(--color-shell);color:var(--color-ink);font-family:var(--font-body)}
+:focus-visible{outline:3px solid var(--color-berry);outline-offset:2px}
+.btn{border:2px solid var(--color-ink);border-radius:6px;padding:.4rem .8rem;background:#fff;cursor:pointer}
+.btn[aria-pressed=true]{background:var(--color-grape);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}

@@ -1,0 +1,25 @@
+## Phase 4: player controls
+Play/pause, seek, volume, speed, previous/next, shuffle, repeat (off/all/one), photo slideshow (5 s), fullscreen, keyboard shortcuts.
+Browser-tested with stand-in media (play, pause, speed, seek, next, previous, N key, auto-advance). Shuffle, repeat modes, fullscreen, volume, slideshow and phones NOT tested.
+Phases 2 and 3 still need a live Supabase test.
+
+## Phase 3: database and storage
+Code written: SQL migration with RLS, private bucket, validated uploads with progress, signed URLs (6 h), delete. Build checked only; NOT tested against Supabase.
+Removal of sample data: done. Phase 2 live test still outstanding.
+
+# POLYPLAYER status
+## Phase 2: authentication
+Code written: register, log in, log out, password recovery, protected routes, cookie sessions.
+Tested: build; signed-out redirects without Supabase config. NOT tested against a real Supabase project, so not complete.
+Link errors redirect to /login?error=link with no message shown yet.
+
+## Phase 1: frontend foundation
+Built (production build and type check pass; basic mobile-width browser smoke test passed):
+- Navigation, responsive layout
+- Library: sample data, grid/list, search, type filter, file info, remove (this session only), empty state
+- Upload screen: picker and drag-and-drop, multi-file, local only
+- Player screen: local photo/video via native elements, previous/next, fullscreen, playlist, style selector (frame color only)
+
+Not built: database, storage, upload progress, loading states, shuffle, repeat, custom transport controls, keyboard shortcuts, shaders, settings sliders (disabled)
+
+Known limits: added files vanish on reload. Database changes: none.

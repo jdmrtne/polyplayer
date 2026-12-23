@@ -15,7 +15,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 export function RetroPlayer({ startId }: { startId?: string }) {
   const { items, loading } = useMedia();
   const [id, setId] = useState(startId);
-  const [last, setLast] = useState<Prefs>(START);
+  const [, setSaves] = useState(0);
   const [playing, setPlaying] = useState(false), [time, setTime] = useState(0), [length, setLength] = useState(0);
   const [shuffle, setShuffle] = useState(false), [repeat, setRepeat] = useState<(typeof REPEAT)[number]>("off");
   const [noGl, setNoGl] = useState(false);
@@ -35,16 +35,16 @@ export function RetroPlayer({ startId }: { startId?: string }) {
     return ids;
   }, [items, shuffle]);
   const m = items.find(x => x.id === id) ?? items.find(x => x.id === order[0]);
-  // Each file keeps its own settings; files without any carry on with the current ones.
-  const prefs = (m && readPrefs(m.id)) || last;
+  // Each file keeps its own settings; a file without any starts at the defaults.
+  const prefs = (m && readPrefs(m.id)) || START;
   const { mode, all, speed, volume } = prefs;
-  const save = (patch: Partial<Prefs>) => { const next = { ...prefs, ...patch }; if (m) writePrefs(m.id, next); setLast(next); };
+  const save = (patch: Partial<Prefs>) => { if (m) writePrefs(m.id, { ...prefs, ...patch }); setSaves(n => n + 1); };
   const setMode = (mode: Mode) => save({ mode }), setSpeed = (speed: number) => save({ speed }), setVolume = (volume: number) => save({ volume });
   const setAll = (all: Prefs["all"]) => save({ all });
 
   const go = (d: number) => {
     if (!m) return;
-    setTime(0); setLength(0); setLast(prefs);
+    setTime(0); setLength(0);
     setId(order[(order.indexOf(m.id) + d + order.length) % order.length]);
   };
   const ended = () => {
@@ -92,7 +92,7 @@ export function RetroPlayer({ startId }: { startId?: string }) {
   const settings = all[mode];
   const change = (patch: Partial<Settings>) => setAll({ ...all, [mode]: { ...settings, ...patch } });
   const effect = !noGl && !!m.url;
-  const pick = (x: string) => { setTime(0); setLength(0); setLast(prefs); setId(x); };
+  const pick = (x: string) => { setTime(0); setLength(0); setId(x); };
   return (
     <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_18rem]">
       <section className="window min-w-0">

@@ -12,7 +12,7 @@ const SLIDERS = [["resolution", "Resolution", 80, 480, 8], ["pixel", "Pixel inte
 const REPEAT = ["off", "all", "one"] as const;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-export function RetroPlayer({ startId }: { startId?: string }) {
+export function RetroPlayer({ startId, shared }: { startId?: string; shared?: boolean }) {
   const { items, loading } = useMedia();
   const [id, setId] = useState(startId);
   const [, setSaves] = useState(0);
@@ -134,17 +134,17 @@ export function RetroPlayer({ startId }: { startId?: string }) {
       </section>
       <aside className="space-y-4 md:row-span-2">
         <div className="window"><h2 className="titlebar">Choose your style</h2>
-          <div className="grid grid-cols-3 gap-2 p-2">{(Object.keys(MODES) as Mode[]).map(k => <button key={k} className="btn !flex-col !rounded-2xl !px-1 py-3 text-xs" aria-pressed={mode === k} onClick={() => setMode(k)}><Pixel art={k} size={32} />{MODES[k].label}</button>)}</div>
+          <div className="grid grid-cols-3 gap-2 p-2">{(Object.keys(MODES) as Mode[]).map(k => <button key={k} className="btn !flex-col !rounded-xl !px-1 !py-1 text-xs" aria-pressed={mode === k} onClick={() => setMode(k)}><Pixel art={k} size={18} />{MODES[k].label}</button>)}</div>
           <p className="px-3 pb-3 text-sm">{noGl ? "Effects are unavailable in this browser, so the original is shown. Reload to retry." : "Your original file is not changed."}</p>
         </div>
-        <details ref={settingsBox} className="window"><summary className="titlebar cursor-pointer">Player Settings</summary>
+        {!shared && <details ref={settingsBox} className="window"><summary className="titlebar cursor-pointer">Player Settings</summary>
           <div className="space-y-2 p-3">
             {mode === "rpg16" && <label className="block text-sm font-bold">Palette <select className="btn" value={settings.palette} onChange={e => change({ palette: +e.target.value })}>{["Vivid", "Warm", "Cool"].map((n, v) => <option key={n} value={v}>{n}</option>)}</select></label>}
             {SLIDERS.map(([key, label, min, max, step]) => <label key={key} className="block text-sm font-bold"><span className="flex justify-between">{label}<output>{+settings[key].toFixed(2)}</output></span>
               <input type="range" className="h-7 w-full" min={min} max={max} step={step} value={settings[key]} onChange={e => change({ [key]: +e.target.value })} /></label>)}
             <button className="btn w-full" onClick={() => change(DEFAULTS[mode])}>Reset</button>
           </div>
-        </details>
+        </details>}
       </aside>
       <details ref={listBox} className="window min-w-0"><summary className="titlebar cursor-pointer">Playlist <span>{items.indexOf(m) + 1} / {items.length}</span></summary>
         <ul className="max-h-72 overflow-y-auto p-2">{items.map(x => <li key={x.id}><button aria-current={x.id === m.id} className={`flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-blush ${x.id === m.id ? "bg-blush font-extrabold text-berry" : ""}`} onClick={() => pick(x.id)}><Thumb m={x} className="h-10 w-16 shrink-0 rounded-md" /><span className="min-w-0 truncate">{x.name}</span></button></li>)}</ul>

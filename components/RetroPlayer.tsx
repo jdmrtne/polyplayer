@@ -7,6 +7,7 @@ import { Mode, MODES } from "@/lib/media";
 import { RetroCanvas } from "./RetroCanvas";
 import { DEFAULTS, Settings } from "@/lib/gl/engine";
 import { Prefs, START, readPrefs, writePrefs } from "@/lib/prefs";
+import { savePrefs } from "@/lib/prefs-sync";
 
 const SLIDERS = [["resolution", "Resolution", 80, 480, 8], ["pixel", "Pixel intensity", 1, 4, 0.25], ["color", "Color intensity", 0, 2, 0.05], ["brightness", "Brightness", -0.4, 0.4, 0.05], ["contrast", "Contrast", 0.5, 2, 0.05], ["dithering", "Dithering", 0, 1, 0.1]] as const;
 const REPEAT = ["off", "all", "one"] as const;
@@ -38,7 +39,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
   // Each file keeps its own settings; a file without any starts at the defaults.
   const prefs = (m && readPrefs(m.id)) || START;
   const { mode, all, speed, volume } = prefs;
-  const save = (patch: Partial<Prefs>) => { if (m) writePrefs(m.id, { ...prefs, ...patch }); setSaves(n => n + 1); };
+  const save = (patch: Partial<Prefs>) => { if (m) { const next = { ...prefs, ...patch }; writePrefs(m.id, next); if (!shared) savePrefs(m.id, next); } setSaves(n => n + 1); };
   const setMode = (mode: Mode) => save({ mode }), setSpeed = (speed: number) => save({ speed }), setVolume = (volume: number) => save({ volume });
   const setAll = (all: Prefs["all"]) => save({ all });
 

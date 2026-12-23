@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { BUCKET, EXT, MAX_BYTES, Media } from "@/lib/media";
+import { loadPrefs } from "@/lib/prefs-sync";
 
 export type Upload = { key: string; name: string; percent: number; error?: string };
 
@@ -30,6 +31,8 @@ function useStore() {
     const { data, error } = await db.from("media_files").select().order("created_at", { ascending: false });
     if (error) { setError(`Could not load your library: ${error.message}`); return setLoading(false); }
     const signed = data.length ? (await db.storage.from(BUCKET).createSignedUrls(data.map(r => r.storage_path), 21600)).data : [];
+    const problem = await loadPrefs(data.map(r => r.id));
+    if (problem) setError(`Could not load your player settings: ${problem}`);
     setItems(data.map((r, i): Media => ({ id: r.id, name: r.file_name, type: r.media_type, mime: r.mime_type, size: r.file_size,
       added: r.created_at.slice(0, 10), path: r.storage_path, url: signed?.[i]?.signedUrl || undefined })));
     setLoading(false);

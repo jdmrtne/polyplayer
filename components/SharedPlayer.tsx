@@ -52,7 +52,7 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
   const overlay = open && <div className={`fixed inset-0 z-[70] flex justify-center bg-ink/40 p-4 ${open === "letter" ? "items-center" : "items-end"}`}>
     <div role="dialog" className={`window flex w-full flex-col ${open === "letter" ? "h-[min(30rem,80dvh)] max-w-sm" : "max-h-[80dvh] max-w-md"}`}>
       <h2 className="titlebar">{open === "letter" ? "For you" : open === "voice" ? "Listen" : note?.title || "Open when…"}<button className="btn" aria-label="Close" onClick={() => setOpen(null)}>✕</button></h2>
-      <div className="min-h-0 grow overflow-y-auto p-4 font-bold">
+      <div className="min-h-0 grow overflow-y-auto overflow-x-hidden p-4 font-bold [overflow-wrap:anywhere]">
         {open === "letter" ? <Typed text={gift.letter} />
           : open === "voice" ? <audio data-voice controls src={gift.voice} className="w-full" />
           : note ? <p className="whitespace-pre-line">{note.text}</p>

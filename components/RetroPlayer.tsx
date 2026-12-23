@@ -22,7 +22,7 @@ export function RetroPlayer({ startId, shared }: { startId?: string; shared?: bo
   const image = useRef<HTMLImageElement>(null);
   const stage = useRef<HTMLDivElement>(null), video = useRef<HTMLVideoElement>(null);
 
-  const [more, setMore] = useState(false), [ratio, setRatio] = useState(16 / 9), [big, setBig] = useState(false);
+  const [sheet, setSheet] = useState<"settings" | "list" | null>(null), [ratio, setRatio] = useState(16 / 9), [big, setBig] = useState(false);
   const settingsBox = useRef<HTMLDetailsElement>(null), listBox = useRef<HTMLDetailsElement>(null);
   // Panels start closed on phones and open on wider screens.
   useEffect(() => {
@@ -65,7 +65,7 @@ export function RetroPlayer({ startId, shared }: { startId?: string; shared?: bo
     if (document.fullscreenElement) { document.exitFullscreen(); return; }
     if (!big) stage.current?.requestFullscreen?.().catch(() => {});
     setBig(!big);
-    setMore(false);
+    setSheet(null);
   };
   useEffect(() => {
     const sync = () => { if (!document.fullscreenElement) setBig(false); };
@@ -109,12 +109,23 @@ export function RetroPlayer({ startId, shared }: { startId?: string; shared?: bo
             <button className="btn w-full" onClick={() => change(DEFAULTS[mode])}>Reset</button>
           </div>
   );
+  const playlist = <ul className="max-h-72 overflow-y-auto p-2">{items.map(x => <li key={x.id}><button aria-current={x.id === m.id} className={`flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-blush ${x.id === m.id ? "bg-blush font-extrabold text-berry" : ""}`} onClick={() => pick(x.id)}><Thumb m={x} className="h-10 w-16 shrink-0 rounded-md" /><span className="min-w-0 truncate">{x.name}</span></button></li>)}</ul>;
+  const controls = <>
+            <div className="grid grid-cols-2 gap-2">
+              <button className="btn" title="Shuffle" aria-pressed={shuffle} onClick={() => { setId(m.id); setShuffle(!shuffle); }}><Icon name="shuffle" />Shuffle</button>
+              <button className="btn" title="Repeat" aria-pressed={repeat !== "off"} onClick={() => setRepeat(REPEAT[(REPEAT.indexOf(repeat) + 1) % 3])}><Icon name="repeat" />Repeat: {repeat}</button>
+            </div>
+            {isVideo && <>
+              <label className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-2">Volume <input type="range" className="w-full" min={0} max={1} step={0.05} value={volume} onChange={e => setVolume(+e.target.value)} /></label>
+              <label className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-2">Speed <select className="btn w-full" value={speed} onChange={e => setSpeed(+e.target.value)}>{[0.5, 1, 1.25, 1.5, 2].map(x => <option key={x} value={x}>{x}x</option>)}</select></label>
+            </>}
+  </>;
   return (
     <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_18rem]">
       <div ref={stage} className={big ? "fixed inset-0 z-50 bg-shell p-2" : "min-w-0"}>
       <section className={`window relative flex min-w-0 flex-col ${big ? "h-full !overflow-y-auto" : `md:block ${shared ? "max-md:h-[calc(100dvh-1.5rem)]" : "max-md:h-[calc(100dvh-5.4rem)]"}`}`}>
-        <div className="titlebar"><h1 className="min-w-0 grow truncate">♡ Now playing: {m.name}</h1><button className="btn" aria-label={big ? "Exit full screen" : "Fullscreen"} title="Fullscreen (F)" onClick={full}>{big ? "✕" : <Icon name="full" />}</button><button className={`btn md:hidden ${big ? "!hidden" : ""}`} aria-label="Menu" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "✕" : "⋮"}</button></div>
-        <div className={`flex min-h-0 grow flex-col p-3 ${big ? "" : "md:block"}`}>
+        <div className="titlebar"><h1 className="min-w-0 grow truncate">♡ Now playing: {m.name}</h1><button className={`btn ${big ? "" : "md:hidden"}`} aria-label="Playlist" title="Playlist" onClick={() => setSheet("list")}><svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h13M3 12h8M3 18h8" /><path d="M15 12.5v7l6-3.500z" fill="currentColor" /></svg></button><button className="btn" aria-label={big ? "Exit full screen" : "Fullscreen"} title="Fullscreen (F)" onClick={full}>{big ? "✕" : <Icon name="full" />}</button></div>
+        <div className={`flex min-h-0 grow flex-col p-3 ${big ? "pb-10" : "max-md:pb-10 md:block"}`}>
           <div className={`flex grow items-center justify-center ${big ? "min-h-[40vh] [container-type:size]" : "min-h-0 max-md:[container-type:size] md:block"}`}>
           <div className={`flex flex-col rounded-2xl border-4 border-rose bg-ink p-1 ${big ? "" : "md:p-2"}`}>
             <div style={{ "--r": ratio } as React.CSSProperties} className={`relative grid min-h-0 place-items-center overflow-hidden text-white ${big ? "aspect-[var(--r)] w-[min(100cqw_-_16px,(100cqh_-_16px)_*_var(--r))]" : "max-md:aspect-[var(--r)] max-md:w-[min(100cqw_-_16px,(100cqh_-_16px)_*_var(--r))] md:h-[58vh]"}`}>
@@ -134,38 +145,39 @@ export function RetroPlayer({ startId, shared }: { startId?: string; shared?: bo
             <input aria-label="Seek" type="range" className="h-8 min-w-0 grow" min={0} max={length || 0} step={0.1} value={time} onChange={e => seek(+e.target.value)} />
             <span>{clock(length || 0)}</span>
           </div>}
-          <div className="mt-2 flex items-center justify-center gap-2">
+          <div className="relative mt-2 flex items-center justify-center gap-2">
             <button className="btn" aria-label="Previous" title="Previous (P)" onClick={() => go(-1)}><Icon name="prev" /></button>
             <button className="btn btn-main !min-h-14 !min-w-14" aria-label={playing ? "Pause" : "Play"} title="Play or pause (Space)" onClick={toggle}><Icon name={playing ? "pause" : "play"} /></button>
             <button className="btn" aria-label="Next" title="Next (N)" onClick={() => go(1)}><Icon name="next" /></button>
+            <button className={`absolute right-0 grid h-11 w-11 place-items-center text-berry ${big ? "" : "md:hidden"}`} aria-label="Settings" title="Settings" onClick={() => setSheet("settings")}><svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2.5" /><circle cx="12" cy="12" r="2.5" /><circle cx="12" cy="19" r="2.5" /></svg></button>
           </div>
-          {big && <button className="btn mx-auto mt-2 shrink-0" aria-expanded={more} onClick={() => setMore(!more)}>Settings {more ? "▴" : "▾"}</button>}
-          <div className={`${more ? "grid" : "hidden"} mt-2 gap-2 text-sm font-bold ${big ? "mx-auto w-full max-w-sm shrink-0" : "max-md:absolute max-md:inset-x-2 max-md:top-14 max-md:z-20 max-md:rounded-2xl max-md:border-2 max-md:border-rose max-md:bg-white max-md:p-3 max-md:shadow-lg md:mx-auto md:grid md:w-full md:max-w-sm"}`}>
-            <div className="grid grid-cols-2 gap-2">
-              <button className="btn" title="Shuffle" aria-pressed={shuffle} onClick={() => { setId(m.id); setShuffle(!shuffle); }}><Icon name="shuffle" />Shuffle</button>
-              <button className="btn" title="Repeat" aria-pressed={repeat !== "off"} onClick={() => setRepeat(REPEAT[(REPEAT.indexOf(repeat) + 1) % 3])}><Icon name="repeat" />Repeat: {repeat}</button>
-            </div>
-            {isVideo && <>
-              <label className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-2">Volume <input type="range" className="w-full" min={0} max={1} step={0.05} value={volume} onChange={e => setVolume(+e.target.value)} /></label>
-              <label className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-2">Speed <select className="btn w-full" value={speed} onChange={e => setSpeed(+e.target.value)}>{[0.5, 1, 1.25, 1.5, 2].map(x => <option key={x} value={x}>{x}x</option>)}</select></label>
-            </>}
-            {big && <div className="-mx-2">{styles}</div>}
-            {big && !shared && <details className="window"><summary className="titlebar cursor-pointer">Player Settings</summary><div className="max-h-[30vh] overflow-y-auto">{sliders}</div></details>}
-          </div>
+          {!big && <div className="mx-auto mt-2 hidden w-full max-w-sm gap-2 text-sm font-bold md:grid">{controls}</div>}
         </div>
       </section>
+      {sheet && <div className={`fixed inset-0 z-[60] flex items-end justify-center bg-ink/40 p-2 ${big ? "" : "md:hidden"}`} onClick={() => setSheet(null)}>
+        <div role="dialog" aria-label={sheet === "list" ? "Playlist" : "Settings"} className="window flex max-h-[70dvh] w-full max-w-md flex-col" onClick={e => e.stopPropagation()}>
+          <h2 className="titlebar">{sheet === "list" ? `Playlist ${items.indexOf(m) + 1} / ${items.length}` : "Settings"}<button className="btn" aria-label="Close" onClick={() => setSheet(null)}>✕</button></h2>
+          <div className="min-h-0 overflow-y-auto">
+            {sheet === "list" ? playlist : <div className="grid gap-2 p-3 text-sm font-bold">
+              {controls}
+              <div className="-mx-2">{styles}</div>
+              {!shared && <details className="window"><summary className="titlebar cursor-pointer">Player Settings</summary>{sliders}</details>}
+            </div>}
+          </div>
+        </div>
+      </div>}
       </div>
       <aside className="space-y-4 md:row-span-2">
-        <div className="window"><h2 className="titlebar">Choose your style</h2>
+        <div className="window max-md:hidden"><h2 className="titlebar">Choose your style</h2>
           {styles}
           <p className="px-3 pb-3 text-sm">{noGl ? "Effects are unavailable in this browser, so the original is shown. Reload to retry." : "Your original file is not changed."}</p>
         </div>
-        {!shared && <details ref={settingsBox} className="window"><summary className="titlebar cursor-pointer">Player Settings</summary>
+        {!shared && <details ref={settingsBox} className="window max-md:hidden"><summary className="titlebar cursor-pointer">Player Settings</summary>
           {sliders}
         </details>}
       </aside>
-      <details ref={listBox} className="window min-w-0"><summary className="titlebar cursor-pointer">Playlist <span>{items.indexOf(m) + 1} / {items.length}</span></summary>
-        <ul className="max-h-72 overflow-y-auto p-2">{items.map(x => <li key={x.id}><button aria-current={x.id === m.id} className={`flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-blush ${x.id === m.id ? "bg-blush font-extrabold text-berry" : ""}`} onClick={() => pick(x.id)}><Thumb m={x} className="h-10 w-16 shrink-0 rounded-md" /><span className="min-w-0 truncate">{x.name}</span></button></li>)}</ul>
+      <details ref={listBox} className="window min-w-0 max-md:hidden"><summary className="titlebar cursor-pointer">Playlist <span>{items.indexOf(m) + 1} / {items.length}</span></summary>
+        {playlist}
       </details>
     </div>
   );

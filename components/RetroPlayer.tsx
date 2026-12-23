@@ -3,9 +3,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMedia } from "./MediaStore";
 import { Mode, MODES } from "@/lib/media";
 import { RetroCanvas } from "./RetroCanvas";
-import { GAMEBOY_DEFAULTS } from "@/lib/gl/engine";
+import { DEFAULTS, Settings } from "@/lib/gl/engine";
 
-const SLIDERS = [["resolution", "Resolution", 80, 320, 8], ["brightness", "Brightness", -0.4, 0.4, 0.05], ["contrast", "Contrast", 0.5, 2, 0.05], ["dithering", "Dithering", 0, 1, 0.1]] as const;
+const SLIDERS = [["resolution", "Resolution", 80, 480, 8], ["pixel", "Pixel intensity", 1, 4, 0.25], ["color", "Color intensity", 0, 2, 0.05], ["brightness", "Brightness", -0.4, 0.4, 0.05], ["contrast", "Contrast", 0.5, 2, 0.05], ["dithering", "Dithering", 0, 1, 0.1]] as const;
 const REPEAT = ["off", "all", "one"] as const;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
@@ -15,7 +15,7 @@ export function RetroPlayer({ startId }: { startId?: string }) {
   const [playing, setPlaying] = useState(false), [time, setTime] = useState(0), [length, setLength] = useState(0);
   const [volume, setVolume] = useState(1), [speed, setSpeed] = useState(1);
   const [shuffle, setShuffle] = useState(false), [repeat, setRepeat] = useState<(typeof REPEAT)[number]>("off");
-  const [settings, setSettings] = useState(GAMEBOY_DEFAULTS), [noGl, setNoGl] = useState(false);
+  const [all, setAll] = useState(DEFAULTS), [noGl, setNoGl] = useState(false);
   const image = useRef<HTMLImageElement>(null);
   const frame = useRef<HTMLDivElement>(null), video = useRef<HTMLVideoElement>(null);
 
@@ -70,7 +70,9 @@ export function RetroPlayer({ startId }: { startId?: string }) {
   if (loading) return <p>Loading your library…</p>;
   if (!m) return <p>Your playlist is empty. Add files to start playing.</p>;
   const isVideo = m.type === "video";
-  const effect = mode === "gameboy" && !noGl && !!m.url;
+  const settings = all[mode];
+  const change = (patch: Partial<Settings>) => setAll({ ...all, [mode]: { ...settings, ...patch } });
+  const effect = !noGl && !!m.url;
   return (
     <div className="grid gap-4 md:grid-cols-[1fr_16rem]">
       <section>
@@ -82,7 +84,7 @@ export function RetroPlayer({ startId }: { startId?: string }) {
                   onLoadedMetadata={e => { const v = e.currentTarget; setLength(v.duration); v.volume = volume; v.playbackRate = speed; }}
                   className={`h-full min-h-0 w-full object-contain ${effect ? "opacity-0" : ""}`} />
               : <img key={m.id} ref={image} crossOrigin="anonymous" src={m.url} alt={m.name} className={`h-full min-h-0 w-full object-contain ${effect ? "opacity-0" : ""}`} />}
-            {effect && <RetroCanvas source={() => video.current ?? image.current} settings={settings} onFail={() => setNoGl(true)} />}
+            {effect && <RetroCanvas source={() => video.current ?? image.current} settings={settings} mode={mode} onFail={() => setNoGl(true)} />}
           </div>
         </div>
         {isVideo && <div className="mt-2 flex items-center gap-2 text-sm">
@@ -109,12 +111,13 @@ export function RetroPlayer({ startId }: { startId?: string }) {
       <aside>
         <h2 className="font-pixel mb-2">Style</h2>
         <div className="flex flex-wrap gap-2">{(Object.keys(MODES) as Mode[]).map(k => <button key={k} className="btn" aria-pressed={mode === k} onClick={() => setMode(k)}>{MODES[k].label}</button>)}</div>
-        <p className="my-2 text-sm">{noGl ? "Effects are unavailable in this browser, so the original is shown. Reload to retry." : mode === "gameboy" ? "Your original file is not changed." : "This effect is not built yet, so the original is shown."}</p>
-        {mode === "gameboy" && <>
+        <p className="my-2 text-sm">{noGl ? "Effects are unavailable in this browser, so the original is shown. Reload to retry." : "Your original file is not changed."}</p>
+        <>
+          {mode === "rpg16" && <label className="block text-sm">Palette <select className="btn" value={settings.palette} onChange={e => change({ palette: +e.target.value })}>{["Vivid", "Warm", "Cool"].map((n, v) => <option key={n} value={v}>{n}</option>)}</select></label>}
           {SLIDERS.map(([key, label, min, max, step]) => <label key={key} className="block text-sm">{label}
-            <input type="range" className="w-full" min={min} max={max} step={step} value={settings[key]} onChange={e => setSettings({ ...settings, [key]: +e.target.value })} /></label>)}
-          <button className="btn mt-2" onClick={() => setSettings(GAMEBOY_DEFAULTS)}>Reset</button>
-        </>}
+            <input type="range" className="w-full" min={min} max={max} step={step} value={settings[key]} onChange={e => change({ [key]: +e.target.value })} /></label>)}
+          <button className="btn mt-2" onClick={() => change(DEFAULTS[mode])}>Reset</button>
+        </>
       </aside>
     </div>
   );

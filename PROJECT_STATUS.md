@@ -1,3 +1,8 @@
+## Phase 6: 16-bit RPG and N64
+Two more presets, per-style defaults, pixel and color intensity, RPG palette tint (vivid/warm/cool).
+Tested in headless Chromium on a photo test pattern. Look on real footage, playback in these two styles, and phones NOT tested.
+Settings reset when leaving the player.
+
 ## Phase 5: WebGL engine and Game Boy
 Shader for video and photos, resolution, brightness, contrast, dithering, fallback to original.
 Tested with stand-in media in headless Chromium: palette output, frames update during playback, photo, style switching.

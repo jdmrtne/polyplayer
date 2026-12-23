@@ -20,7 +20,7 @@ export function RetroPlayer({ startId, shared }: { startId?: string; shared?: bo
   const [shuffle, setShuffle] = useState(false), [repeat, setRepeat] = useState<(typeof REPEAT)[number]>("off");
   const [noGl, setNoGl] = useState(false);
   const image = useRef<HTMLImageElement>(null);
-  const frame = useRef<HTMLDivElement>(null), video = useRef<HTMLVideoElement>(null);
+  const stage = useRef<HTMLDivElement>(null), video = useRef<HTMLVideoElement>(null);
 
   const [more, setMore] = useState(false), [ratio, setRatio] = useState(16 / 9), [big, setBig] = useState(false);
   const settingsBox = useRef<HTMLDetailsElement>(null), listBox = useRef<HTMLDetailsElement>(null);
@@ -60,11 +60,17 @@ export function RetroPlayer({ startId, shared }: { startId?: string; shared?: bo
     if (v.paused) v.play().catch(() => setPlaying(false)); else { v.pause(); setPlaying(false); }
   };
   const seek = (t: number) => { if (video.current) video.current.currentTime = t; };
+  // Full screen shows the whole player. Where the browser can't do that (iPhone), it covers the page instead.
   const full = () => {
-    if (!frame.current?.requestFullscreen) return setBig(b => !b);
-    if (document.fullscreenElement) document.exitFullscreen(); else frame.current.requestFullscreen();
+    if (document.fullscreenElement) { document.exitFullscreen(); return; }
+    if (!big) stage.current?.requestFullscreen?.().catch(() => {});
+    setBig(!big);
   };
-
+  useEffect(() => {
+    const sync = () => { if (!document.fullscreenElement) setBig(false); };
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
   // Photos advance as a slideshow while playing.
   useEffect(() => {
     if (!playing || m?.type !== "photo") return;
@@ -93,15 +99,24 @@ export function RetroPlayer({ startId, shared }: { startId?: string; shared?: bo
   const change = (patch: Partial<Settings>) => setAll({ ...all, [mode]: { ...settings, ...patch } });
   const effect = !noGl && !!m.url;
   const pick = (x: string) => { setTime(0); setLength(0); setId(x); };
+  const styles = <div className="grid grid-cols-3 gap-2 p-2">{(Object.keys(MODES) as Mode[]).map(k => <button key={k} className="btn !flex-col !rounded-xl !px-1 !py-1 text-xs" aria-pressed={mode === k} onClick={() => setMode(k)}><Pixel art={k} size={18} />{MODES[k].label}</button>)}</div>;
+  const sliders = (
+    <div className="space-y-2 p-3">
+            {mode === "rpg16" && <label className="block text-sm font-bold">Palette <select className="btn" value={settings.palette} onChange={e => change({ palette: +e.target.value })}>{["Vivid", "Warm", "Cool"].map((n, v) => <option key={n} value={v}>{n}</option>)}</select></label>}
+            {SLIDERS.map(([key, label, min, max, step]) => <label key={key} className="block text-sm font-bold"><span className="flex justify-between">{label}<output>{+settings[key].toFixed(2)}</output></span>
+              <input type="range" className="h-7 w-full" min={min} max={max} step={step} value={settings[key]} onChange={e => change({ [key]: +e.target.value })} /></label>)}
+            <button className="btn w-full" onClick={() => change(DEFAULTS[mode])}>Reset</button>
+          </div>
+  );
   return (
     <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_18rem]">
-      <section className={`window relative flex min-w-0 flex-col md:block ${shared ? "max-md:h-[calc(100dvh-1.5rem)]" : "max-md:h-[calc(100dvh-5.4rem)]"}`}>
-        <div className="titlebar"><h1 className="min-w-0 grow truncate">♡ Now playing: {m.name}</h1><button className="btn" aria-label="Fullscreen" title="Fullscreen (F)" onClick={full}><Icon name="full" /></button><button className="btn md:hidden" aria-label="Menu" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "✕" : "⋮"}</button></div>
-        <div className="flex min-h-0 grow flex-col p-3 md:block">
-          <div className="flex min-h-0 grow items-center justify-center max-md:[container-type:size] md:block">
-          <div ref={frame} className={`flex flex-col bg-ink ${big ? "fixed inset-0 z-50 p-2" : "rounded-2xl border-4 border-rose p-1 md:p-2"}`}>
-            {big && <button className="btn self-end" onClick={() => setBig(false)}>Close</button>}
-            <div style={{ "--r": ratio } as React.CSSProperties} className={`relative grid min-h-0 place-items-center overflow-hidden text-white ${big ? "grow" : "max-md:aspect-[var(--r)] max-md:w-[min(100cqw_-_16px,(100cqh_-_16px)_*_var(--r))] md:h-[58vh]"}`}>
+      <div ref={stage} className={big ? "fixed inset-0 z-50 bg-shell p-2" : "min-w-0"}>
+      <section className={`window relative flex min-w-0 flex-col ${big ? "h-full !overflow-y-auto" : `md:block ${shared ? "max-md:h-[calc(100dvh-1.5rem)]" : "max-md:h-[calc(100dvh-5.4rem)]"}`}`}>
+        <div className="titlebar"><h1 className="min-w-0 grow truncate">♡ Now playing: {m.name}</h1><button className="btn" aria-label={big ? "Exit full screen" : "Fullscreen"} title="Fullscreen (F)" onClick={full}>{big ? "✕" : <Icon name="full" />}</button><button className={`btn md:hidden ${big ? "!hidden" : ""}`} aria-label="Menu" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "✕" : "⋮"}</button></div>
+        <div className={`flex min-h-0 grow flex-col p-3 ${big ? "" : "md:block"}`}>
+          <div className={`flex grow items-center justify-center ${big ? "min-h-[40vh] [container-type:size]" : "min-h-0 max-md:[container-type:size] md:block"}`}>
+          <div className={`flex flex-col rounded-2xl border-4 border-rose bg-ink p-1 ${big ? "" : "md:p-2"}`}>
+            <div style={{ "--r": ratio } as React.CSSProperties} className={`relative grid min-h-0 place-items-center overflow-hidden text-white ${big ? "aspect-[var(--r)] w-[min(100cqw_-_16px,(100cqh_-_16px)_*_var(--r))]" : "max-md:aspect-[var(--r)] max-md:w-[min(100cqw_-_16px,(100cqh_-_16px)_*_var(--r))] md:h-[58vh]"}`}>
               {!m.url ? <p className="p-4 text-center">{m.name} could not be opened. Reload the page to try again.</p>
                 : isVideo ? <video key={m.id} ref={video} crossOrigin="anonymous" src={m.url} playsInline autoPlay={playing} onClick={toggle} onEnded={ended}
                     onPlay={() => setPlaying(true)} onPause={e => { if (!e.currentTarget.ended) setPlaying(false); }}
@@ -123,7 +138,7 @@ export function RetroPlayer({ startId, shared }: { startId?: string; shared?: bo
             <button className="btn btn-main !min-h-14 !min-w-14" aria-label={playing ? "Pause" : "Play"} title="Play or pause (Space)" onClick={toggle}><Icon name={playing ? "pause" : "play"} /></button>
             <button className="btn" aria-label="Next" title="Next (N)" onClick={() => go(1)}><Icon name="next" /></button>
           </div>
-          <div className={`${more ? "flex" : "hidden"} mt-2 flex-wrap items-center justify-center gap-3 text-sm font-bold max-md:absolute max-md:inset-x-2 max-md:top-14 max-md:z-20 max-md:rounded-2xl max-md:border-2 max-md:border-rose max-md:bg-white max-md:p-3 max-md:shadow-lg md:flex`}>
+          <div className={`${big ? "flex mt-2 flex-wrap items-center justify-center gap-3 text-sm font-bold" : `${more ? "flex" : "hidden"} mt-2 flex-wrap items-center justify-center gap-3 text-sm font-bold max-md:absolute max-md:inset-x-2 max-md:top-14 max-md:z-20 max-md:rounded-2xl max-md:border-2 max-md:border-rose max-md:bg-white max-md:p-3 max-md:shadow-lg md:flex`}`}>
             <button className="btn" aria-label="Shuffle" title="Shuffle" aria-pressed={shuffle} onClick={() => { setId(m.id); setShuffle(!shuffle); }}><Icon name="shuffle" /></button>
             <button className="btn" title="Repeat" aria-pressed={repeat !== "off"} onClick={() => setRepeat(REPEAT[(REPEAT.indexOf(repeat) + 1) % 3])}><Icon name="repeat" />{repeat}</button>
             {isVideo && <>
@@ -131,20 +146,19 @@ export function RetroPlayer({ startId, shared }: { startId?: string; shared?: bo
               <label className="flex items-center gap-2">Speed <select className="btn" value={speed} onChange={e => setSpeed(+e.target.value)}>{[0.5, 1, 1.25, 1.5, 2].map(x => <option key={x} value={x}>{x}x</option>)}</select></label>
             </>}
           </div>
+          {big && <div className="mt-2">{styles}
+            {!shared && <details className="window"><summary className="titlebar cursor-pointer">Player Settings</summary><div className="max-h-[30vh] overflow-y-auto">{sliders}</div></details>}
+          </div>}
         </div>
       </section>
+      </div>
       <aside className="space-y-4 md:row-span-2">
         <div className="window"><h2 className="titlebar">Choose your style</h2>
-          <div className="grid grid-cols-3 gap-2 p-2">{(Object.keys(MODES) as Mode[]).map(k => <button key={k} className="btn !flex-col !rounded-xl !px-1 !py-1 text-xs" aria-pressed={mode === k} onClick={() => setMode(k)}><Pixel art={k} size={18} />{MODES[k].label}</button>)}</div>
+          {styles}
           <p className="px-3 pb-3 text-sm">{noGl ? "Effects are unavailable in this browser, so the original is shown. Reload to retry." : "Your original file is not changed."}</p>
         </div>
         {!shared && <details ref={settingsBox} className="window"><summary className="titlebar cursor-pointer">Player Settings</summary>
-          <div className="space-y-2 p-3">
-            {mode === "rpg16" && <label className="block text-sm font-bold">Palette <select className="btn" value={settings.palette} onChange={e => change({ palette: +e.target.value })}>{["Vivid", "Warm", "Cool"].map((n, v) => <option key={n} value={v}>{n}</option>)}</select></label>}
-            {SLIDERS.map(([key, label, min, max, step]) => <label key={key} className="block text-sm font-bold"><span className="flex justify-between">{label}<output>{+settings[key].toFixed(2)}</output></span>
-              <input type="range" className="h-7 w-full" min={min} max={max} step={step} value={settings[key]} onChange={e => change({ [key]: +e.target.value })} /></label>)}
-            <button className="btn w-full" onClick={() => change(DEFAULTS[mode])}>Reset</button>
-          </div>
+          {sliders}
         </details>}
       </aside>
       <details ref={listBox} className="window min-w-0"><summary className="titlebar cursor-pointer">Playlist <span>{items.indexOf(m) + 1} / {items.length}</span></summary>

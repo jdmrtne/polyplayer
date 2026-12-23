@@ -28,7 +28,7 @@ void main(){
   }
   float l = dot(src, LUMA);
   float s = floor(clamp(l + d * dithering / 3.0, 0.0, 1.0) * 3.0 + 0.5);
-  vec3 c = s < 0.5 ? vec3(15,56,15) : s < 1.5 ? vec3(48,98,48) : s < 2.5 ? vec3(139,172,15) : vec3(155,188,15);
+  vec3 c = s < 0.5 ? vec3(122,18,48) : s < 1.5 ? vec3(214,51,92) : s < 2.5 ? vec3(244,143,177) : vec3(255,245,248);
   c /= 255.0;
   gl_FragColor = vec4(mix(vec3(dot(c, LUMA)), c, color), 1.0);
 }`;

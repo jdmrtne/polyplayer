@@ -8,7 +8,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--color-berry)}
 .titlebar{display:flex;align-items:center;justify-content:space-between;gap:.5rem;background:var(--color-blush);border-bottom:2px solid var(--color-cotton);padding:.4rem .8rem;font-weight:800}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-height:2.75rem;min-width:2.75rem;border:2px solid var(--color-rose);border-radius:999px;padding:.35rem .9rem;background:#fff;font-weight:700;cursor:pointer;transition:transform .15s,background .15s}
 .btn:hover:not(:disabled){background:var(--color-blush);transform:translateY(-1px)}
-.btn[aria-pressed=true],.btn-main,.btn-main:hover:not(:disabled){background:var(--color-berry);border-color:var(--color-berry);color:#fff}
+.btn[aria-pressed=true],.btn[aria-pressed=true]:hover:not(:disabled),.btn-main,.btn-main:hover:not(:disabled){background:var(--color-berry);border-color:var(--color-berry);color:#fff}
 .btn:disabled{opacity:.45;cursor:default}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -95,7 +95,7 @@ export function RetroPlayer({ startId, shared }: { startId?: string; shared?: bo
   const pick = (x: string) => { setTime(0); setLength(0); setId(x); };
   return (
     <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_18rem]">
-      <section className={`window relative flex min-w-0 flex-col max-md:-mx-3 max-md:-mt-3 max-md:!rounded-none max-md:!border-0 md:block ${shared ? "max-md:h-dvh" : "max-md:h-[calc(100dvh-3.9rem)]"}`}>
+      <section className={`window relative flex min-w-0 flex-col md:block ${shared ? "max-md:h-[calc(100dvh-1.5rem)]" : "max-md:h-[calc(100dvh-5.4rem)]"}`}>
         <div className="titlebar"><h1 className="min-w-0 grow truncate">♡ Now playing: {m.name}</h1><button className="btn" aria-label="Fullscreen" title="Fullscreen (F)" onClick={full}><Icon name="full" /></button><button className="btn md:hidden" aria-label="Menu" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "✕" : "⋮"}</button></div>
         <div className="flex min-h-0 grow flex-col p-3 md:block">
           <div className="flex min-h-0 grow items-center justify-center max-md:[container-type:size] md:block">

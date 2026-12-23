@@ -1,3 +1,12 @@
+## Phase 8: documentation
+README with setup and Vercel steps. NOT deployed; the live checklist in README.md is still outstanding.
+
+## Phase 7: hardening
+Security headers, email-link error message, loading state, pause-state sync, cached shader uniforms.
+RLS rules tested on local Postgres with stand-in auth/storage schemas (two users isolated); not on real Supabase.
+360px player has no sideways scroll. NOT tested: real phones, long videos, large images, GPU memory. iOS ignores the volume slider.
+See npm audit before deploying.
+
 ## Phase 6: 16-bit RPG and N64
 Two more presets, per-style defaults, pixel and color intensity, RPG palette tint (vivid/warm/cool).
 Tested in headless Chromium on a photo test pattern. Look on real footage, playback in these two styles, and phones NOT tested.

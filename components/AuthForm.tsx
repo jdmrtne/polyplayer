@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 
 const TITLES = { login: "Log in", register: "Create account", forgot: "Send reset link", reset: "Save new password" };
 
 export function AuthForm({ mode }: { mode: keyof typeof TITLES }) {
   const [msg, setMsg] = useState(""), [busy, setBusy] = useState(false);
+  useEffect(() => { if (location.search.includes("error=link")) setMsg("That email link is invalid or expired. Request a new one, and open it in this browser."); }, []);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return setMsg("Supabase is not configured. Add the keys to .env.local and restart.");

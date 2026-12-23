@@ -80,7 +80,7 @@ export function RetroPlayer({ startId }: { startId?: string }) {
           <div className="relative grid h-[55vh] min-h-0 grow place-items-center bg-black text-white">
             {!m.url ? <p className="p-4 text-center">{m.name} could not be opened. Reload the page to try again.</p>
               : isVideo ? <video key={m.id} ref={video} crossOrigin="anonymous" src={m.url} playsInline autoPlay={playing} onClick={toggle} onEnded={ended}
-                  onPlay={() => setPlaying(true)} onTimeUpdate={e => { setTime(e.currentTarget.currentTime); setLength(e.currentTarget.duration || 0); }}
+                  onPlay={() => setPlaying(true)} onPause={e => { if (!e.currentTarget.ended) setPlaying(false); }} onTimeUpdate={e => { setTime(e.currentTarget.currentTime); setLength(e.currentTarget.duration || 0); }}
                   onLoadedMetadata={e => { const v = e.currentTarget; setLength(v.duration); v.volume = volume; v.playbackRate = speed; }}
                   className={`h-full min-h-0 w-full object-contain ${effect ? "opacity-0" : ""}`} />
               : <img key={m.id} ref={image} crossOrigin="anonymous" src={m.url} alt={m.name} className={`h-full min-h-0 w-full object-contain ${effect ? "opacity-0" : ""}`} />}

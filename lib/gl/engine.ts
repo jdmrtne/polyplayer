@@ -56,6 +56,8 @@ export function createRenderer(canvas: HTMLCanvasElement) {
     gl.texParameteri(gl.TEXTURE_2D, k, v);
   const max = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
   const scratch = document.createElement("canvas");
+  const uniforms: Record<string, WebGLUniformLocation | null> = {};
+  const u = (n: string) => (uniforms[n] ??= gl.getUniformLocation(program, n));
 
   return {
     draw(source: Source, w: number, h: number, set: Settings, mode: Mode) {
@@ -73,9 +75,9 @@ export function createRenderer(canvas: HTMLCanvasElement) {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, input);
-      gl.uniform1f(gl.getUniformLocation(program, "style"), { gameboy: 0, rpg16: 1, n64: 2 }[mode]);
-      gl.uniform2f(gl.getUniformLocation(program, "texel"), 1 / width, 1 / height);
-      for (const n of ["brightness", "contrast", "dithering", "color", "palette"] as const) gl.uniform1f(gl.getUniformLocation(program, n), set[n]);
+      gl.uniform1f(u("style"), { gameboy: 0, rpg16: 1, n64: 2 }[mode]);
+      gl.uniform2f(u("texel"), 1 / width, 1 / height);
+      for (const n of ["brightness", "contrast", "dithering", "color", "palette"] as const) gl.uniform1f(u(n), set[n]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
     dispose() {

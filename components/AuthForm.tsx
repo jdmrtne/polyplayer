@@ -26,7 +26,7 @@ export function AuthForm({ mode }: { mode: keyof typeof TITLES }) {
     location.assign("/library");
   }
   return (
-    <form onSubmit={submit} className="mx-auto max-w-sm space-y-3">
+    <form onSubmit={submit} className="window mx-auto max-w-sm space-y-3 p-5">
       <h1 className="font-pixel text-2xl">{TITLES[mode]}</h1>
       {mode !== "reset" && <label className="block">Email<input name="email" type="email" required autoComplete="email" className="btn block w-full" /></label>}
       {mode !== "forgot" && <label className="block">Password<input name="password" type="password" required minLength={mode === "login" ? undefined : 8} autoComplete={mode === "login" ? "current-password" : "new-password"} className="btn block w-full" /></label>}

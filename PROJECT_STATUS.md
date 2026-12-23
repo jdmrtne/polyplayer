@@ -1,3 +1,7 @@
+## Pink kawaii redesign
+Restyled nav, player, library (thumbnails, multi-select delete), upload, sign-in. No Supabase, SQL or shader changes.
+Tested with stand-in media: build, 360px and 1100px widths, play, style switch. Live Supabase flows NOT retested.
+
 ## Phase 8: documentation
 README with setup and Vercel steps. NOT deployed; the live checklist in README.md is still outstanding.
 

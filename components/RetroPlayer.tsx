@@ -6,6 +6,7 @@ import { useMedia } from "./MediaStore";
 import { Mode, MODES } from "@/lib/media";
 import { RetroCanvas } from "./RetroCanvas";
 import { DEFAULTS, Settings } from "@/lib/gl/engine";
+import { Prefs, START, readPrefs, writePrefs } from "@/lib/prefs";
 
 const SLIDERS = [["resolution", "Resolution", 80, 480, 8], ["pixel", "Pixel intensity", 1, 4, 0.25], ["color", "Color intensity", 0, 2, 0.05], ["brightness", "Brightness", -0.4, 0.4, 0.05], ["contrast", "Contrast", 0.5, 2, 0.05], ["dithering", "Dithering", 0, 1, 0.1]] as const;
 const REPEAT = ["off", "all", "one"] as const;
@@ -13,11 +14,11 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 
 export function RetroPlayer({ startId }: { startId?: string }) {
   const { items, loading } = useMedia();
-  const [id, setId] = useState(startId), [mode, setMode] = useState<Mode>("gameboy");
+  const [id, setId] = useState(startId);
+  const [last, setLast] = useState<Prefs>(START);
   const [playing, setPlaying] = useState(false), [time, setTime] = useState(0), [length, setLength] = useState(0);
-  const [volume, setVolume] = useState(1), [speed, setSpeed] = useState(1);
   const [shuffle, setShuffle] = useState(false), [repeat, setRepeat] = useState<(typeof REPEAT)[number]>("off");
-  const [all, setAll] = useState(DEFAULTS), [noGl, setNoGl] = useState(false);
+  const [noGl, setNoGl] = useState(false);
   const image = useRef<HTMLImageElement>(null);
   const frame = useRef<HTMLDivElement>(null), video = useRef<HTMLVideoElement>(null);
 
@@ -34,10 +35,16 @@ export function RetroPlayer({ startId }: { startId?: string }) {
     return ids;
   }, [items, shuffle]);
   const m = items.find(x => x.id === id) ?? items.find(x => x.id === order[0]);
+  // Each file keeps its own settings; files without any carry on with the current ones.
+  const prefs = (m && readPrefs(m.id)) || last;
+  const { mode, all, speed, volume } = prefs;
+  const save = (patch: Partial<Prefs>) => { const next = { ...prefs, ...patch }; if (m) writePrefs(m.id, next); setLast(next); };
+  const setMode = (mode: Mode) => save({ mode }), setSpeed = (speed: number) => save({ speed }), setVolume = (volume: number) => save({ volume });
+  const setAll = (all: Prefs["all"]) => save({ all });
 
   const go = (d: number) => {
     if (!m) return;
-    setTime(0); setLength(0);
+    setTime(0); setLength(0); setLast(prefs);
     setId(order[(order.indexOf(m.id) + d + order.length) % order.length]);
   };
   const ended = () => {
@@ -71,7 +78,7 @@ export function RetroPlayer({ startId }: { startId?: string }) {
       const actions: Record<string, () => void> = {
         " ": toggle, n: () => go(1), p: () => go(-1), f: full,
         ArrowRight: () => seek((video.current?.currentTime ?? 0) + 5), ArrowLeft: () => seek((video.current?.currentTime ?? 0) - 5),
-        ArrowUp: () => setVolume(v => Math.min(1, v + 0.1)), ArrowDown: () => setVolume(v => Math.max(0, v - 0.1)),
+        ArrowUp: () => setVolume(Math.min(1, volume + 0.1)), ArrowDown: () => setVolume(Math.max(0, volume - 0.1)),
       };
       if (actions[e.key]) { e.preventDefault(); actions[e.key](); }
     };
@@ -85,7 +92,7 @@ export function RetroPlayer({ startId }: { startId?: string }) {
   const settings = all[mode];
   const change = (patch: Partial<Settings>) => setAll({ ...all, [mode]: { ...settings, ...patch } });
   const effect = !noGl && !!m.url;
-  const pick = (x: string) => { setTime(0); setLength(0); setId(x); };
+  const pick = (x: string) => { setTime(0); setLength(0); setLast(prefs); setId(x); };
   return (
     <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_18rem]">
       <section className="window min-w-0">

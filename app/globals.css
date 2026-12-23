@@ -13,14 +13,13 @@ input[type=range],input[type=checkbox]{accent-color:var(--color-berry)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:767px){body:has(.shared-view) header{display:none}}
-.start{position:fixed;inset:0;z-index:60;display:flex;overflow:auto;background:#ffd0e4 url(/start/sky-tall.webp) center/cover}
-@media (orientation:landscape){.start{background-image:url(/start/sky-wide.webp)}}
-.start-card{position:relative;margin:auto;flex:none;width:min(100vw,34rem,calc(100dvh * 792 / 1020));font-family:"Pixelify Sans",monospace}
-.start-card>img,.start-card>svg{display:block;width:100%;height:auto}
-.start-card>svg{position:absolute;inset:0}
-.start-name{font-size:132px;font-weight:700;fill:#ff5c9f;stroke:#6e1442;stroke-width:16px;stroke-linejoin:round;paint-order:stroke}
-.start-btn{position:absolute;left:18.18%;top:77.94%;width:64.14%;cursor:pointer;transition:transform .15s,filter .15s}
-.start-btn img{display:block;width:100%;height:auto}
-.start-btn:hover{transform:translateY(-3px) scale(1.05);filter:brightness(1.08) drop-shadow(0 8px 10px #b9105a66)}
-.start-btn:active{transform:translateY(2px) scale(.98);filter:brightness(.95)}
-.start-btn:focus-visible{outline:none;transform:scale(1.05);filter:drop-shadow(0 0 3px #6e1442) drop-shadow(0 0 3px #fff)}
+.start{position:fixed;inset:0;z-index:60;display:flex;overflow:auto;background:#f3b6c8;padding:1.5rem}
+.start-wrap{margin:auto;display:grid;justify-items:center;gap:2rem;width:min(100%,21rem,58dvh)}
+.start-print{position:relative;width:100%;background:#fffdf9;padding:.9rem .9rem 1rem;transform:rotate(-2deg);box-shadow:0 2px 3px #5a1a3240,0 14px 24px -12px #5a1a3266}
+.start-print::before{content:"";position:absolute;top:-.8rem;left:36%;width:29%;height:1.7rem;background:#fff6c9b3;transform:rotate(3deg)}
+.start-print img,.start-blank{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.start-blank{display:grid;place-items:center;background:#fbe3ea;color:var(--color-berry);font-size:5rem}
+.start-print figcaption{padding-top:.6rem;text-align:center;font:1.9rem/1.15 "Gochi Hand",cursive;overflow-wrap:anywhere}
+.start-print small{display:block;font-size:1.25rem;color:#8a3a5a}
+.start-btn{font-family:var(--font-pixel);font-size:1.15rem;padding:.85rem 1.8rem;background:var(--color-ink);color:#fff;box-shadow:4px 4px 0 #8a3a5a;cursor:pointer}
+.start-btn:active{transform:translate(4px,4px);box-shadow:none}

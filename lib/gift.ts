@@ -1,11 +1,7 @@
-// Edit this file. Everything she reads on /gift comes from here.
-export const GIFT = {
-  name: "Love",               // her name or nickname
-  since: "2026-01-01",        // the day you became a couple (YYYY-MM-DD)
-  song: "/song.mp3",          // put the file at public/song.mp3, or use ""
-  // Key = the exact file name you uploaded.
-  captions: {
-    "first-date.jpg": "Our first date. Write what you remember about it.",
-  } as Record<string, string>,
-  letter: "Happy monthsary.\n\nWrite your letter here.",
+export type Gift = {
+  on: { start: boolean; captions: boolean; song: boolean; letter: boolean; notes: boolean; voice: boolean };
+  name: string; since: string; captions: Record<string, string>; letter: string;
+  notes: { title: string; text: string }[]; song: string; voice: string; // storage paths
 };
+export const EMPTY: Gift = { on: { start: false, captions: false, song: false, letter: false, notes: false, voice: false },
+  name: "", since: "", captions: {}, letter: "", notes: [], song: "", voice: "" };

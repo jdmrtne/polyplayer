@@ -12,7 +12,7 @@ const SLIDERS = [["resolution", "Resolution", 80, 480, 8], ["pixel", "Pixel inte
 const REPEAT = ["off", "all", "one"] as const;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-export function RetroPlayer({ startId, shared }: { startId?: string; shared?: boolean }) {
+export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd }: { startId?: string; shared?: boolean; captions?: Record<string, string>; extras?: React.ReactNode; overlay?: React.ReactNode; onEnd?: () => void }) {
   const { items, loading } = useMedia();
   const [id, setId] = useState(startId);
   const [, setSaves] = useState(0);
@@ -50,7 +50,7 @@ export function RetroPlayer({ startId, shared }: { startId?: string; shared?: bo
   const ended = () => {
     if (!m) return;
     if (repeat === "one") { if (video.current) { video.current.currentTime = 0; video.current.play(); } return; }
-    if (repeat === "off" && order.indexOf(m.id) === order.length - 1) return setPlaying(false);
+    if (repeat === "off" && order.indexOf(m.id) === order.length - 1) { setPlaying(false); onEnd?.(); return; }
     if (order.length === 1) { video.current?.play(); return; }
     go(1);
   };
@@ -143,6 +143,7 @@ export function RetroPlayer({ startId, shared }: { startId?: string; shared?: bo
             </div>
           </div>
           </div>
+          {captions?.[m.id] && <p className="mt-2 max-h-20 shrink-0 overflow-y-auto text-center font-bold">{captions[m.id]}</p>}
           {isVideo && <div className="mt-2 flex items-center gap-2 text-sm font-bold">
             <span>{clock(time)}</span>
             <input aria-label="Seek" type="range" className="h-8 min-w-0 grow" min={0} max={length || 0} step={0.1} value={time} onChange={e => seek(+e.target.value)} />
@@ -154,9 +155,11 @@ export function RetroPlayer({ startId, shared }: { startId?: string; shared?: bo
             <button className="btn" aria-label="Next" title="Next (N)" onClick={() => go(1)}><Icon name="next" /></button>
             <button className={`absolute right-0 grid h-11 w-11 place-items-center text-berry ${big ? "" : "md:hidden"}`} aria-label="Settings" title="Settings" onClick={() => setSheet("settings")}><svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2.5" /><circle cx="12" cy="12" r="2.5" /><circle cx="12" cy="19" r="2.5" /></svg></button>
           </div>
+          {extras}
           {!big && <div className="mx-auto mt-2 hidden w-full max-w-sm gap-2 text-sm font-bold md:grid">{controls}</div>}
         </div>
       </section>
+      {overlay}
       {sheet && <div className={`fixed inset-0 z-[60] flex items-end justify-center bg-ink/40 p-2 ${big ? "" : "md:hidden"}`} onClick={() => setSheet(null)}>
         <div role="dialog" aria-label={sheet === "list" ? "Playlist" : "Settings"} className="window flex max-h-[70dvh] w-full max-w-md flex-col" onClick={e => e.stopPropagation()}>
           <h2 className="titlebar">{sheet === "list" ? `Playlist ${items.indexOf(m) + 1} / ${items.length}` : "Settings"}<button className="btn" aria-label="Close" onClick={() => setSheet(null)}>✕</button></h2>

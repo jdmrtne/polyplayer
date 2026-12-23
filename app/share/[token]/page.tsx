@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { SharedPlayer } from "@/components/SharedPlayer";
 import { BUCKET, Media } from "@/lib/media";
+import { EMPTY, Gift } from "@/lib/gift";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false } };
@@ -16,5 +17,13 @@ export default async function Share({ params }: { params: Promise<{ token: strin
   const signed = rows.length ? (await db.storage.from(BUCKET).createSignedUrls(rows.map(r => r.storage_path), 21600)).data : [];
   const items: Media[] = rows.map((r, i) => ({ id: r.id, name: r.file_name, type: r.media_type, mime: r.mime_type, size: r.file_size,
     added: r.created_at.slice(0, 10), path: r.storage_path, url: signed?.[i]?.signedUrl || undefined }));
-  return <SharedPlayer items={items} prefs={share.prefs} />;
+  const saved = (await db.from("gifts").select("data").eq("user_id", share.user_id).maybeSingle()).data?.data;
+  const gift: Gift = { ...EMPTY, ...saved, on: { ...EMPTY.on, ...saved?.on } };
+  // Unchecked items are never sent to the viewer. Only files in the owner's folder are signed.
+  const sign = async (on: boolean, path: string) => on && path.startsWith(`${share.user_id}/`) && !path.includes("..")
+    ? (await db.storage.from(BUCKET).createSignedUrl(path, 21600)).data?.signedUrl ?? "" : "";
+  const visible: Gift = { on: gift.on, name: gift.on.start ? gift.name : "", since: gift.on.start ? gift.since : "",
+    captions: gift.on.captions ? gift.captions : {}, letter: gift.on.letter ? gift.letter : "", notes: gift.on.notes ? gift.notes : [],
+    song: await sign(gift.on.song, gift.song), voice: await sign(gift.on.voice, gift.voice) };
+  return <SharedPlayer items={items} prefs={share.prefs} gift={visible} />;
 }

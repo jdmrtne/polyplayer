@@ -1,61 +1,81 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useMedia } from "@/components/MediaStore";
-import { GIFT } from "@/lib/gift";
+import { ShareLink } from "@/components/ShareLink";
+import { Thumb } from "@/components/Thumb";
+import { supabase } from "@/lib/supabase/client";
+import { BUCKET, MAX_BYTES } from "@/lib/media";
+import { EMPTY, Gift } from "@/lib/gift";
 
-export default function Gift() {
-  const { items, loading, error } = useMedia();
-  const memories = [...items].reverse(); // oldest upload first
-  const [step, setStep] = useState(-1); // -1 is the start screen
-  const [typed, setTyped] = useState(0), [yes, setYes] = useState(false);
-  const song = useRef<HTMLAudioElement>(null);
-  const m = step >= 0 ? memories[step] : undefined;
-  const atLetter = step >= 0 && step >= memories.length;
-  const days = Math.max(0, Math.floor((Date.now() - new Date(`${GIFT.since}T00:00:00`).getTime()) / 86400000));
+const box = "w-full rounded-xl border-2 border-rose bg-white p-2 font-normal";
 
-  useEffect(() => {
-    if (!atLetter || typed >= GIFT.letter.length) return;
-    const t = setTimeout(() => setTyped(typed + 1), 40);
-    return () => clearTimeout(t);
-  }, [atLetter, typed]);
+export default function GiftEditor() {
+  const { items } = useMedia();
+  const [g, setG] = useState<Gift>(EMPTY), [ready, setReady] = useState(false), [note, setNote] = useState("");
+  const set = (p: Partial<Gift>) => { setG(x => ({ ...x, ...p })); setNote("Not saved yet."); };
 
-  const start = () => { song.current?.play().catch(() => {}); setStep(0); };
-  const again = () => { setStep(-1); setTyped(0); setYes(false); };
+  useEffect(() => { (async () => {
+    const { data, error } = await supabase().from("gifts").select("data").maybeSingle();
+    if (error) return setNote(`Could not load: ${error.message}`); // never save over what didn't load
+    setG({ ...EMPTY, ...data?.data, on: { ...EMPTY.on, ...data?.data?.on } }); setReady(true);
+  })(); }, []);
 
+  async function save(next = g) {
+    const db = supabase(), user = (await db.auth.getSession()).data.session?.user;
+    if (!user) return setNote("Log in again.");
+    const { error } = await db.from("gifts").upsert({ user_id: user.id, data: next });
+    setNote(error ? `Could not save: ${error.message}` : "Saved.");
+  }
+  async function upload(key: "song" | "voice", file?: File) {
+    if (!file) return;
+    if (!file.type.startsWith("audio/") || file.size > MAX_BYTES) return setNote("Choose an audio file under 50 MB.");
+    const db = supabase(), user = (await db.auth.getSession()).data.session?.user;
+    if (!user) return setNote("Log in again.");
+    setNote("Uploading…");
+    const path = `${user.id}/${key}-${crypto.randomUUID()}`;
+    const { error } = await db.storage.from(BUCKET).upload(path, file, { contentType: file.type });
+    if (error) return setNote(`Upload failed: ${error.message}`);
+    if (g[key]) await db.storage.from(BUCKET).remove([g[key]]);
+    const next = { ...g, [key]: path };
+    setG(next); await save(next);
+  }
+  const section = (key: keyof Gift["on"], label: string, body: React.ReactNode) => (
+    <div className="window">
+      <label className="titlebar !justify-start cursor-pointer"><input type="checkbox" className="h-5 w-5" checked={g.on[key]} onChange={e => set({ on: { ...g.on, [key]: e.target.checked } })} />{label}</label>
+      {g.on[key] && <div className="space-y-2 p-3 font-bold">{body}</div>}
+    </div>);
+  const audio = (key: "song" | "voice") => <>
+    <input type="file" accept="audio/*" onChange={e => upload(key, e.target.files?.[0])} />
+    <p className="text-sm">{g[key] ? "Uploaded. Choose another file to replace it." : "No file yet."}</p>
+  </>;
+  const editNote = (i: number, p: Partial<Gift["notes"][number]>) => set({ notes: g.notes.map((n, k) => k === i ? { ...n, ...p } : n) });
+
+  if (!ready) return <p role="status">{note || "Loading…"}</p>;
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-blush p-4">
-      {GIFT.song && <audio ref={song} src={GIFT.song} loop />}
-      <div className="window mx-auto my-4 max-w-lg text-center">
-        <h1 className="titlebar font-pixel justify-center">♡ For {GIFT.name} ♡</h1>
-        <div className="space-y-4 p-5">
-          {step < 0 ? <>
-            <p className="font-pixel text-2xl text-berry">Happy monthsary</p>
-            <p className="font-bold">Player 1 + Player 2: {days} days</p>
-            {error && <p>{error}</p>}
-            <button className="btn btn-main font-pixel" disabled={loading} onClick={start}>{loading ? "Loading…" : "Press start"}</button>
-          </> : m ? <>
-            {m.type === "video"
-              ? <video key={m.id} src={m.url} controls playsInline onPlay={() => song.current?.pause()} onEnded={() => song.current?.play()} onPause={() => song.current?.play()} className="mx-auto max-h-[55vh] rounded-xl" />
-              : <img key={m.id} src={m.url} alt={GIFT.captions[m.name] ?? "A memory of us"} className="mx-auto max-h-[55vh] rounded-xl" />}
-            {GIFT.captions[m.name] && <p className="font-bold">{GIFT.captions[m.name]}</p>}
-            <div className="flex justify-center gap-2">
-              <button className="btn" onClick={() => { song.current?.play().catch(() => {}); setStep(step - 1); }}>Back</button>
-              <button className="btn btn-main" onClick={() => { song.current?.play().catch(() => {}); setStep(step + 1); }}>Next</button>
-            </div>
-            <p className="text-sm">{step + 1} / {memories.length}</p>
-          </> : <>
-            <p className="min-h-40 whitespace-pre-line text-left font-bold" onClick={() => setTyped(GIFT.letter.length)}>{GIFT.letter.slice(0, typed)}</p>
-            {typed >= GIFT.letter.length && (yes
-              ? <p className="font-pixel text-berry">Saved. See you next month ♡</p>
-              : <><p className="font-pixel">Continue to next month?</p>
-                  <div className="flex justify-center gap-2">
-                    <button className="btn btn-main" onClick={() => setYes(true)}>Yes</button>
-                    <button className="btn btn-main" onClick={() => setYes(true)}>Yes!</button>
-                  </div></>)}
-            <button className="btn" onClick={again}>Play again</button>
-          </>}
-        </div>
-      </div>
+    <div className="mx-auto max-w-xl space-y-3">
+      <p className="font-bold">Checked items appear on her link. Press Save after changes.</p>
+      {section("start", "Opening screen", <>
+        <label className="block">Her name<input className={box} value={g.name} onChange={e => set({ name: e.target.value })} /></label>
+        <label className="block">Together since<input type="date" className={box} value={g.since} onChange={e => set({ since: e.target.value })} /></label>
+      </>)}
+      {section("captions", "Captions", items.length ? items.map(m => <label key={m.id} className="flex items-center gap-2">
+        <Thumb m={m} className="h-12 w-16 shrink-0 rounded-md" />
+        <input className={box} aria-label={`Caption for ${m.name}`} placeholder={m.name} value={g.captions[m.id] ?? ""} onChange={e => set({ captions: { ...g.captions, [m.id]: e.target.value } })} />
+      </label>) : <p>Upload memories first.</p>)}
+      {section("song", "Our song", audio("song"))}
+      {section("letter", "Letter after the last memory", <textarea aria-label="Letter" rows={7} className={box} value={g.letter} onChange={e => set({ letter: e.target.value })} />)}
+      {section("notes", "“Open when…” notes", <>
+        {g.notes.map((n, i) => <div key={i} className="space-y-1">
+          <input className={box} aria-label="Note title" placeholder="Open when you miss me" value={n.title} onChange={e => editNote(i, { title: e.target.value })} />
+          <textarea className={box} aria-label="Note message" rows={3} value={n.text} onChange={e => editNote(i, { text: e.target.value })} />
+          <button className="text-sm underline" onClick={() => set({ notes: g.notes.filter((_, k) => k !== i) })}>Remove note</button>
+        </div>)}
+        <button className="btn" onClick={() => set({ notes: [...g.notes, { title: "", text: "" }] })}>Add note</button>
+      </>)}
+      {section("voice", "Voice message", audio("voice"))}
+      <button className="btn btn-main w-full" onClick={() => save()}>Save</button>
+      <p role="status" className="text-center font-bold">{note}</p>
+      <ShareLink />
     </div>
   );
 }

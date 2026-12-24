@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 
 // What is ticked and in what order. The owner's order is saved to the account; everything else stays in this browser.
@@ -13,6 +13,7 @@ export function useChoices(owner: boolean) {
       else if (data) set(x => ({ ...x, order: data.ids }));
     });
   }, [owner, store]);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const update = (next: typeof state) => { set(next); try { localStorage.setItem(store, JSON.stringify(next)); } catch { /* storage blocked */ } };
   const sort = (keys: string[]) => {
     const rank = (k: string) => { const i = state.order.indexOf(k); return i < 0 ? state.order.length + keys.indexOf(k) : i; };
@@ -22,13 +23,16 @@ export function useChoices(owner: boolean) {
     sort,
     has: (k: string) => !state.off.includes(k),
     toggle: (k: string) => update({ ...state, off: state.off.includes(k) ? state.off.filter(x => x !== k) : [...state.off, k] }),
-    move: (keys: string[], k: string, d: number) => {
-      const list = sort(keys), i = list.indexOf(k), j = i + d;
-      if (j < 0 || j >= list.length) return;
-      [list[i], list[j]] = [list[j], list[i]];
+    // Puts k where "target" is now.
+    place: (keys: string[], k: string, target: string) => {
+      const list = sort(keys), from = list.indexOf(k), to = list.indexOf(target);
+      if (from < 0 || to < 0 || from === to) return;
+      list.splice(from, 1); list.splice(to, 0, k);
       const order = [...state.order.filter(x => !list.includes(x)), ...list];
       update({ ...state, order });
-      if (owner) supabase().from("play_orders").upsert({ ids: order }).then(({ error }) => { if (error) alert(`Video order was not saved: ${error.message}`); });
+      if (!owner) return;
+      clearTimeout(timer.current); // save once the dragging settles
+      timer.current = setTimeout(() => supabase().from("play_orders").upsert({ ids: order }).then(({ error }) => { if (error) alert(`Video order was not saved: ${error.message}`); }), 600);
     },
   };
 }

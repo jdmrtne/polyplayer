@@ -21,6 +21,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
   const [id, setId] = useState(startId);
   const [, setSaves] = useState(0);
   const [playing, setPlaying] = useState(!!shared) /* her link starts playing on open */, [time, setTime] = useState(0), [length, setLength] = useState(0);
+  const [dragging, setDragging] = useState("");
   const [shuffle, setShuffle] = useState(false), [repeat, setRepeat] = useState<(typeof REPEAT)[number]>("off");
   const [noGl, setNoGl] = useState(false), [muted, setMuted] = useState(!!music) /* with a song, videos start muted */;
   const image = useRef<HTMLImageElement>(null);
@@ -42,6 +43,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
   const allIds = items.map(x => x.id), sorted = list.sort(allIds);
   // "order" is the shuffled or plain order; a plain one follows the arrangement, and unticked items are skipped.
   const queue = (shuffle ? order : sorted).filter(k => list.has(k));
+  const placing = useRef(list.place);
   const m = items.find(x => x.id === id) ?? items.find(x => x.id === (queue[0] ?? order[0]));
   // Each file keeps its own settings; a file without any starts at the defaults.
   const prefs = (m && readPrefs(m.id)) || START;
@@ -129,12 +131,26 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
           </div>
   );
   const songOn = !!music?.on;
-  const row = (keys: string[], k: string, name: string, body: React.ReactNode) => <li key={k} className="flex items-center gap-1">
+  // Drag by the handle. Pointer events work for both mouse and touch.
+  placing.current = list.place;
+  const drag = (e: React.PointerEvent, keys: string[], k: string) => {
+    e.preventDefault();
+    const box = (e.currentTarget as HTMLElement).closest("ul");
+    setDragging(k);
+    const move = (ev: PointerEvent) => {
+      const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>("li[data-key]")?.dataset.key;
+      if (over && keys.includes(over)) placing.current(keys, k, over);
+      if (box) { const r = box.getBoundingClientRect(); if (ev.clientY < r.top + 32) box.scrollTop -= 10; else if (ev.clientY > r.bottom - 32) box.scrollTop += 10; }
+    };
+    const end = () => { setDragging(""); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end); };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
+  };
+  const row = (keys: string[], k: string, name: string, body: React.ReactNode) => <li key={k} data-key={k} className={`flex items-center gap-1 rounded-xl ${dragging === k ? "bg-cotton shadow-md" : ""}`}>
     <input type="checkbox" className="h-5 w-5 shrink-0" aria-label={`Play ${name}`} checked={list.has(k)} onChange={() => list.toggle(k)} />
     {body}
-    {keys.length > 1 && <span className="flex shrink-0 flex-col text-xs text-berry">
-      <button className="h-6 w-7" aria-label={`Move ${name} up`} onClick={() => list.move(keys, k, -1)}>▲</button>
-      <button className="h-6 w-7" aria-label={`Move ${name} down`} onClick={() => list.move(keys, k, 1)}>▼</button></span>}
+    {keys.length > 1 && <button className="h-11 w-9 shrink-0 cursor-grab touch-none select-none text-xl text-berry active:cursor-grabbing" aria-label={`Drag ${name} to reorder`} title="Drag to reorder"
+      onPointerDown={e => drag(e, keys, k)}
+      onKeyDown={e => { const d = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0; if (!d) return; e.preventDefault(); e.stopPropagation(); const l = list.sort(keys), to = l[l.indexOf(k) + d]; if (to) list.place(keys, k, to); }}>≡</button>}
   </li>;
   const videoList = <ul className="max-h-72 overflow-y-auto p-2">{sorted.map(k => { const x = items.find(i => i.id === k)!; return row(allIds, k, x.name,
     <button aria-current={x.id === m.id} className={`flex min-w-0 grow items-center gap-2 rounded-xl p-2 text-left hover:bg-blush ${x.id === m.id ? "bg-blush font-extrabold text-berry" : ""}`} onClick={() => pick(x.id)}><Thumb m={x} className="h-10 w-16 shrink-0 rounded-md" /><span className="min-w-0 truncate">{x.name}</span></button>); })}

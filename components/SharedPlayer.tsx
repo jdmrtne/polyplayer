@@ -32,6 +32,8 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
   const [track, setTrack] = useState(0);
   const [greeted, setGreeted] = useState(!(gift.on.welcome && gift.welcome.trim()));
   const [unsealed, setUnsealed] = useState(false);
+  const openNow = useRef(open);
+  openNow.current = open;
   // The song gives way to any video or voice message that is playing with sound.
   useEffect(() => {
     const t = setInterval(() => {
@@ -87,7 +89,7 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
             </div>
           </div>
           : started
-          ? <RetroPlayer shared music={hasSong ? { names: gift.songs.map(s => s.name), current: track, on: !quiet, set: (on, i) => { if (i !== undefined) setTrack(i); setQuiet(!on); } } : undefined} captions={gift.on.captions ? gift.captions : undefined} extras={extras} overlay={overlay} onEnd={() => hasLetter && show("letter")} onLetter={hasLetter ? () => show("letter") : undefined} />
+          ? <RetroPlayer shared music={hasSong ? { names: gift.songs.map(s => s.name), current: track, on: !quiet, set: (on, i) => { if (i !== undefined) setTrack(i); setQuiet(!on); } } : undefined} captions={gift.on.captions ? gift.captions : undefined} extras={extras} overlay={overlay} onEnd={() => { if (hasLetter && openNow.current !== "letter") show("letter"); }} onLetter={hasLetter ? () => show("letter") : undefined} />
           : <StartScreen name={gift.name} days={days} photo={gift.photo || items.find(i => i.type === "photo" && i.url)?.url} onStart={() => { begin(); setStarted(true); }} />}
       </div>
     </Ctx.Provider>

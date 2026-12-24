@@ -52,7 +52,10 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
   const ended = () => {
     if (!m) return;
     if (repeat === "one") { if (video.current) { video.current.currentTime = 0; video.current.play(); } return; }
-    if (repeat === "off" && order.indexOf(m.id) === order.length - 1) { setPlaying(false); onEnd?.(); return; }
+    if (order.indexOf(m.id) === order.length - 1) {
+      onEnd?.(); // the letter opens at the end of every pass; repeat all keeps playing behind it
+      if (repeat === "off") { setPlaying(false); return; }
+    }
     if (order.length === 1) { video.current?.play(); return; }
     go(1);
   };

@@ -151,12 +151,12 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
             <span>{clock(length || 0)}</span>
           </div>}
           <div className="relative mt-2 flex items-center justify-center gap-2">
+            {extras}
             <button className="btn" aria-label="Previous" title="Previous (P)" onClick={() => go(-1)}><Icon name="prev" /></button>
             <button className="btn btn-main !min-h-14 !min-w-14" aria-label={playing ? "Pause" : "Play"} title="Play or pause (Space)" onClick={toggle}><Icon name={playing ? "pause" : "play"} /></button>
             <button className="btn" aria-label="Next" title="Next (N)" onClick={() => go(1)}><Icon name="next" /></button>
             <button className={`absolute right-0 grid h-11 w-11 place-items-center text-berry ${big ? "" : "md:hidden"}`} aria-label="Settings" title="Settings" onClick={() => setSheet("settings")}><svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2.5" /><circle cx="12" cy="12" r="2.5" /><circle cx="12" cy="19" r="2.5" /></svg></button>
           </div>
-          {extras}
           {!big && <div className="mx-auto mt-2 hidden w-full max-w-3xl items-center justify-center gap-3 text-sm font-bold md:flex [&>*:nth-child(2)]:flex-1 [&>*:nth-child(3)]:w-36">{controls}</div>}
         </div>
       </section>

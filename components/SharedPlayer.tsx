@@ -7,7 +7,7 @@ import { Media } from "@/lib/media";
 import { Prefs, START, writePrefs } from "@/lib/prefs";
 import { Gift } from "@/lib/gift";
 
-type Open = "letter" | "notes" | "voice" | null;
+type Open = "letter" | "more" | "notes" | "voice" | null;
 
 function Typed({ text }: { text: string }) {
   const [n, setN] = useState(0);
@@ -43,17 +43,21 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
   const begin = () => { setTouched(true); song.current?.play().catch(() => {}); };
   const show = (o: Open) => { setPicked(null); setOpen(o); };
 
-  const extras = <div className="mt-2 flex flex-wrap justify-center gap-2 text-sm">
-    {gift.on.notes && gift.notes.length > 0 && <button className="btn" onClick={() => show("notes")}>Open when…</button>}
-    {gift.on.voice && gift.voice && <button className="btn" onClick={() => show("voice")}>🎙 Voice</button>}
-    {hasSong && <button className="btn" aria-label="Song" aria-pressed={!quiet} onClick={() => setQuiet(!quiet)}>♫</button>}
-  </div>;
+  const hasNotes = gift.on.notes && gift.notes.length > 0, hasVoice = gift.on.voice && !!gift.voice;
+  const extras = (hasNotes || hasVoice || hasSong) && <button className="absolute left-0 grid h-11 w-11 place-items-center text-berry" aria-label="More for you" title="More for you" onClick={() => show("more")}>
+    <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"><rect x="8" y="3" width="13" height="13" rx="2" /><path d="M16 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h3" /></svg>
+  </button>;
   const note = picked === null ? null : gift.notes[picked];
-  const overlay = open && <div className={`fixed inset-0 z-[70] flex justify-center bg-ink/40 p-4 ${open === "letter" ? "items-center" : "items-end"}`}>
-    <div role="dialog" className={`window flex w-full flex-col ${open === "letter" ? "h-[min(30rem,80dvh)] max-w-sm" : "max-h-[80dvh] max-w-md"}`}>
-      <h2 className="titlebar">{open === "letter" ? "For you" : open === "voice" ? "Listen" : note?.title || "Open when…"}<button className="btn" aria-label="Close" onClick={() => setOpen(null)}>✕</button></h2>
+  const overlay = open && <div className={`fixed inset-0 z-[70] flex justify-center bg-ink/40 p-4 ${open === "letter" || open === "more" ? "items-center" : "items-end"}`}>
+    <div role="dialog" className={`window flex w-full flex-col ${open === "letter" || open === "more" ? "h-[min(30rem,80dvh)] max-w-sm" : "max-h-[80dvh] max-w-md"}`}>
+      <h2 className="titlebar">{open === "letter" ? "For you" : open === "more" ? "More for you" : open === "voice" ? "Listen" : note?.title || "Open when…"}<button className="btn" aria-label="Close" onClick={() => setOpen(null)}>✕</button></h2>
       <div className="min-h-0 grow overflow-y-auto overflow-x-hidden p-4 font-bold [overflow-wrap:anywhere]">
         {open === "letter" ? <Typed text={gift.letter} />
+          : open === "more" ? <div className="grid gap-2">
+            {hasNotes && <button className="btn" onClick={() => show("notes")}>✉ Open when…</button>}
+            {hasVoice && <button className="btn" onClick={() => show("voice")}>🎙 Voice message</button>}
+            {hasSong && <button className="btn" aria-pressed={!quiet} onClick={() => setQuiet(!quiet)}>♫ Our song: {quiet ? "off" : "on"}</button>}
+          </div>
           : open === "voice" ? <audio data-voice controls src={gift.voice} className="w-full" />
           : note ? <p className="whitespace-pre-line">{note.text}</p>
           : <div className="grid gap-2">{gift.notes.map((n, i) => <button key={i} className="btn" onClick={() => setPicked(i)}>✉ {n.title || `Note ${i + 1}`}</button>)}</div>}

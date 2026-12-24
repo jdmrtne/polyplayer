@@ -4,7 +4,10 @@ import { BUCKET, Media } from "@/lib/media";
 import { EMPTY, Gift, songsOf, voicesOf } from "@/lib/gift";
 
 export const dynamic = "force-dynamic";
-export const metadata = { robots: { index: false } };
+// Each shared link gets its own manifest, so installing it opens her link and not the login page.
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }) {
+  return { robots: { index: false }, manifest: `/share/${(await params).token}/manifest.webmanifest` };
+}
 
 export default async function Share({ params }: { params: Promise<{ token: string }> }) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;

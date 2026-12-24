@@ -10,7 +10,7 @@ const TINTS = ["#b94d78", "#ffffff", "#e0668f", "#fff0f5"];
 // Scattered by index math rather than Math.random, so the server and browser draw the same screen.
 const BITS = Array.from({ length: 26 }, (_, i) => ({
   art: ART[i % 5 === 0 ? 3 : i % 3], tint: TINTS[(i * 3) % 4], left: (i * 37 + 5) % 97,
-  size: 14 + ((i * 11) % 22), time: 9 + ((i * 7) % 10), delay: -((i * 53) % 170) / 10,
+  size: 32 + ((i * 11) % 44), time: 6 + ((i * 7) % 7), delay: -((i * 53) % 170) / 10,
 }));
 
 export function StartScreen({ name, days, photo, onStart }: { name: string; days: number | null; photo?: string; onStart: () => void }) {

@@ -58,7 +58,7 @@ export function SharedPlayer({ items, prefs, gift, volumes }: { volumes?: Partia
   </button>;
   const note = picked === null ? null : gift.notes[picked];
   const overlay = open && <div className={`fixed inset-0 z-[70] flex items-center justify-center bg-ink/40 p-4`}>
-    <div role="dialog" className={`window flex w-full flex-col ${open === "letter" || open === "more" ? "h-[min(30rem,80dvh)] max-w-sm" : "max-h-[80dvh] max-w-md"}`}>
+    <div role="dialog" className={`window flex w-full flex-col ${open === "letter" || open === "more" ? "h-[min(36rem,86dvh)] max-w-md" : "max-h-[80dvh] max-w-md"}`}>
       <h2 className="titlebar">{open === "letter" ? "For you" : open === "more" ? "More for you" : open === "voice" ? "Listen" : note?.title || "Open when…"}<button className="btn" aria-label="Close" onClick={() => setOpen(null)}>✕</button></h2>
       <div className="min-h-0 grow overflow-y-auto overflow-x-hidden p-4 font-bold [overflow-wrap:anywhere]">
         {open === "letter" ? unsealed ? <Typed text={gift.letter} />
@@ -85,8 +85,8 @@ export function SharedPlayer({ items, prefs, gift, volumes }: { volumes?: Partia
       <div ref={root} className="shared-view" onClickCapture={() => { if (!touched) begin(); }}>
         {hasSong && <audio ref={song} crossOrigin="anonymous" src={gift.songs[track].path} loop={gift.songs.length === 1} onEnded={() => setTrack((track + 1) % gift.songs.length)} />}
         {started && !greeted ? <div className="fixed inset-0 z-[60] flex items-center justify-center bg-blush p-4">
-            <div role="dialog" aria-label="Message" className="window flex max-h-[80dvh] w-full max-w-sm flex-col">
-              <p className="min-h-0 overflow-y-auto whitespace-pre-line p-6 text-center text-lg font-bold [overflow-wrap:anywhere]">{gift.welcome}</p>
+            <div role="dialog" aria-label="Message" className="window flex min-h-[min(20rem,70dvh)] max-h-[85dvh] w-full max-w-md flex-col">
+              <p className="min-h-0 grow content-center overflow-y-auto whitespace-pre-line p-6 text-center text-xl font-bold [overflow-wrap:anywhere]">{gift.welcome}</p>
               <button className="btn btn-main mx-6 mb-5 shrink-0" onClick={() => { begin(); setGreeted(true); }}>OK</button>
             </div>
           </div>

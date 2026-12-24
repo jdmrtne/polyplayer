@@ -26,5 +26,8 @@ export default async function Share({ params }: { params: Promise<{ token: strin
     captions: gift.on.captions ? gift.captions : {}, letter: gift.on.letter ? gift.letter : "", notes: gift.on.notes ? gift.notes : [],
     song: await sign(gift.on.song, gift.song), voice: await sign(gift.on.voice, gift.voice),
     photo: await sign(gift.on.start, gift.photo) };
-  return <SharedPlayer items={items} prefs={share.prefs} gift={visible} />;
+  // Current account settings win over the copy saved when the link was made.
+  const live = (await db.from("player_prefs").select("media_id, prefs").eq("user_id", share.user_id)).data ?? [];
+  const prefs = { ...share.prefs, ...Object.fromEntries(live.map(r => [r.media_id, r.prefs])) };
+  return <SharedPlayer items={items} prefs={prefs} gift={visible} />;
 }

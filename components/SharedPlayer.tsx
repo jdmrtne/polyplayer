@@ -4,7 +4,7 @@ import { Ctx } from "./MediaStore";
 import { RetroPlayer } from "./RetroPlayer";
 import { StartScreen } from "./StartScreen";
 import { Media } from "@/lib/media";
-import { Prefs, START, readPrefs, writePrefs } from "@/lib/prefs";
+import { Prefs, START, writePrefs } from "@/lib/prefs";
 import { Gift } from "@/lib/gift";
 
 type Open = "letter" | "notes" | "voice" | null;
@@ -16,11 +16,11 @@ function Typed({ text }: { text: string }) {
 }
 
 export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Record<string, Prefs>; gift: Gift }) {
-  // Player settings are always the owner's. The viewer only keeps their own style choice.
+  // Every visit starts with the owner's settings. A viewer's changes last only for that visit.
   useState(() => {
     for (const { id } of items) {
       const theirs = prefs[id] ?? START;
-      writePrefs(id, { ...(readPrefs(id) ?? theirs), all: { ...START.all, ...theirs.all } });
+      writePrefs(id, { ...START, ...theirs, all: { ...START.all, ...theirs.all } });
     }
   });
   const [started, setStarted] = useState(!gift.on.start), [open, setOpen] = useState<Open>(null);

@@ -22,8 +22,11 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
   const [, setSaves] = useState(0);
   const [playing, setPlaying] = useState(!!shared) /* her link starts playing on open */, [time, setTime] = useState(0), [length, setLength] = useState(0);
   const [dragging, setDragging] = useState("");
-  const [shuffle, setShuffle] = useState(false), [repeat, setRepeat] = useState<(typeof REPEAT)[number]>("off");
-  const [noGl, setNoGl] = useState(false), [muted, setMuted] = useState(!!music) /* with a song, videos start muted */;
+  const own = useChoices(!shared), list = choices ?? own;
+  const { shuffle, repeat } = list;
+  const setShuffle = (shuffle: boolean) => list.update({ shuffle }), setRepeat = (repeat: (typeof REPEAT)[number]) => list.update({ repeat });
+  const [noGl, setNoGl] = useState(false), [muted, setMuted] = useState(!!music || list.muted) /* with a song, videos start muted */;
+  useEffect(() => { if (list.muted) setMuted(true); }, [list.muted]); // the saved mute arrives after loading
   const image = useRef<HTMLImageElement>(null);
   const stage = useRef<HTMLDivElement>(null), video = useRef<HTMLVideoElement>(null);
 
@@ -39,7 +42,6 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
     if (shuffle) for (let k = ids.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [ids[k], ids[j]] = [ids[j], ids[k]]; }
     return ids;
   }, [items, shuffle]);
-  const own = useChoices(!shared), list = choices ?? own;
   const allIds = items.map(x => x.id), sorted = list.sort(allIds);
   // "order" is the shuffled or plain order; a plain one follows the arrangement, and unticked items are skipped.
   const queue = (shuffle ? order : sorted).filter(k => list.has(k));
@@ -170,8 +172,8 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
             {(isVideo || !shared) && <>
               <div className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-2 md:min-w-48 md:flex-1">
 
-                <button className="btn !px-0" aria-label={muted ? "Unmute" : "Mute"} title={muted ? "Unmute" : "Mute"} aria-pressed={muted} onClick={() => setMuted(!muted)}><svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />{muted || volume === 0 ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M17 8.500a5 5 0 0 1 0 7M20 6a9 9 0 0 1 0 12" />}</svg></button>
-                <input aria-label="Video volume" title="Video volume" type="range" className="h-8 w-full" min={0} max={1} step={0.05} value={muted ? 0 : volume} onChange={e => { setMuted(false); setVolume(+e.target.value); }} />
+                <button className="btn !px-0" aria-label={muted ? "Unmute" : "Mute"} title={muted ? "Unmute" : "Mute"} aria-pressed={muted} onClick={() => { setMuted(!muted); list.update({ muted: !muted }); }}><svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />{muted || volume === 0 ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M17 8.500a5 5 0 0 1 0 7M20 6a9 9 0 0 1 0 12" />}</svg></button>
+                <input aria-label="Video volume" title="Video volume" type="range" className="h-8 w-full" min={0} max={1} step={0.05} value={muted ? 0 : volume} onChange={e => { setMuted(false); if (list.muted) list.update({ muted: false }); setVolume(+e.target.value); }} />
               </div>
             </>}
             {(music || !shared) && <label className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-2 md:min-w-48 md:flex-1" title="Music volume"><span aria-hidden className="justify-self-center text-xl">♫</span>

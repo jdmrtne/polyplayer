@@ -31,12 +31,13 @@ export default async function Share({ params }: { params: Promise<{ token: strin
     voice: "", voices: (await Promise.all(voicesOf(gift).map(async s => ({ name: s.name, path: await sign(gift.on.voice, s.path) })))).filter(s => s.path),
     photo: await sign(gift.on.start, gift.photo) };
   // Memories start in the order the owner arranged; newer uploads go last.
-  const order: string[] = (await db.from("play_orders").select("ids").eq("user_id", share.user_id).maybeSingle()).data?.ids ?? [];
+  const list = (await db.from("play_orders").select("ids, settings").eq("user_id", share.user_id).maybeSingle()).data;
+  const order: string[] = list?.ids ?? [];
   const rank = (id: string) => order.includes(id) ? order.indexOf(id) : order.length;
   items.sort((a, b) => rank(a.id) - rank(b.id));
   // Current account settings win over the copy saved when the link was made.
   const live = (await db.from("player_prefs").select("media_id, prefs").eq("user_id", share.user_id)).data ?? [];
   const prefs = { ...share.prefs, ...Object.fromEntries(live.map(r => [r.media_id, r.prefs])) };
   const volumes = (await db.auth.admin.getUserById(share.user_id)).data.user?.user_metadata?.volumes;
-  return <SharedPlayer volumes={volumes} items={items} prefs={prefs} gift={visible} />;
+  return <SharedPlayer saved={{ ...list?.settings, order }} volumes={volumes} items={items} prefs={prefs} gift={visible} />;
 }

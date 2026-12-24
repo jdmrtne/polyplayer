@@ -5,7 +5,7 @@ import { RetroPlayer } from "./RetroPlayer";
 import { StartScreen } from "./StartScreen";
 import { Media } from "@/lib/media";
 import { Prefs, START, writePrefs } from "@/lib/prefs";
-import { useChoices } from "@/lib/playlist";
+import { ListState, useChoices } from "@/lib/playlist";
 import { applyVolume, useVolumes, Volumes } from "@/lib/volume";
 import { Gift } from "@/lib/gift";
 
@@ -17,7 +17,7 @@ function Typed({ text }: { text: string }) {
   return <p className="whitespace-pre-line" onClick={() => setN(text.length)}>{text.slice(0, n)}</p>;
 }
 
-export function SharedPlayer({ items, prefs, gift, volumes }: { volumes?: Partial<Volumes>; items: Media[]; prefs: Record<string, Prefs>; gift: Gift }) {
+export function SharedPlayer({ items, prefs, gift, volumes, saved }: { saved?: Partial<ListState>; volumes?: Partial<Volumes>; items: Media[]; prefs: Record<string, Prefs>; gift: Gift }) {
   // Every visit starts with the owner's settings. A viewer's changes last only for that visit.
   useState(() => {
     for (const { id } of items) {
@@ -32,7 +32,7 @@ export function SharedPlayer({ items, prefs, gift, volumes }: { volumes?: Partia
   const days = gift.since ? Math.max(0, Math.floor((Date.now() - new Date(`${gift.since}T00:00:00`).getTime()) / 86400000)) : null;
 
   const [track, setTrack] = useState(0);
-  const choices = useChoices(false);
+  const choices = useChoices(false, saved);
   const songKeys = gift.songs.map((_, i) => `song:${i}`);
   const songQueue = choices.sort(songKeys).filter(choices.has).map(k => +k.slice(5));
   // If the current song gets unticked, move to the first ticked one.

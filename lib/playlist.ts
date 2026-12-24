@@ -2,37 +2,49 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 
-// What is ticked and in what order. The owner's order is saved to the account; everything else stays in this browser.
-export function useChoices(owner: boolean) {
-  const store = owner ? "polyplayer:list" : "polyplayer:list:shared";
-  const [state, set] = useState<{ off: string[]; order: string[] }>({ off: [], order: [] });
-  useEffect(() => {
-    try { const s = JSON.parse(localStorage.getItem(store) ?? "null"); if (s?.off && s?.order) set(s); } catch { /* storage blocked */ }
-    if (owner) supabase().from("play_orders").select("ids").maybeSingle().then(({ data, error }) => {
-      if (error) console.warn("Video order could not load:", error.message);
-      else if (data) set(x => ({ ...x, order: data.ids }));
-    });
-  }, [owner, store]);
+export type ListState = { order: string[]; off: string[]; shuffle: boolean; repeat: "off" | "all" | "one"; muted: boolean };
+const EMPTY: ListState = { order: [], off: [], shuffle: false, repeat: "off", muted: false };
+
+// The owner's playlist and playback settings are saved to the account.
+// A viewer starts from them on every visit, and nothing the viewer changes is saved.
+export function useChoices(owner: boolean, initial?: Partial<ListState>) {
+  const [state, set] = useState<ListState>({ ...EMPTY, ...initial });
+  const latest = useRef(state), loaded = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const update = (next: typeof state) => { set(next); try { localStorage.setItem(store, JSON.stringify(next)); } catch { /* storage blocked */ } };
+  latest.current = state;
+  useEffect(() => {
+    if (!owner) return;
+    supabase().from("play_orders").select("ids, settings").maybeSingle().then(({ data, error }) => {
+      if (error) return console.warn("Player settings could not load:", error.message); // never save over what didn't load
+      loaded.current = true;
+      if (data) set({ ...EMPTY, ...data.settings, order: data.ids });
+    });
+  }, [owner]);
+  const update = (patch: Partial<ListState>) => {
+    const next = { ...latest.current, ...patch };
+    latest.current = next; set(next);
+    if (!owner || !loaded.current) return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      const { order, ...settings } = next;
+      supabase().from("play_orders").upsert({ ids: order, settings }).then(({ error }) => { if (error) alert(`Player settings were not saved: ${error.message}`); });
+    }, 600);
+  };
   const sort = (keys: string[]) => {
     const rank = (k: string) => { const i = state.order.indexOf(k); return i < 0 ? state.order.length + keys.indexOf(k) : i; };
     return [...keys].sort((a, b) => rank(a) - rank(b));
   };
   return {
-    sort,
+    sort, update,
+    shuffle: state.shuffle, repeat: state.repeat, muted: state.muted,
     has: (k: string) => !state.off.includes(k),
-    toggle: (k: string) => update({ ...state, off: state.off.includes(k) ? state.off.filter(x => x !== k) : [...state.off, k] }),
+    toggle: (k: string) => update({ off: state.off.includes(k) ? state.off.filter(x => x !== k) : [...state.off, k] }),
     // Puts k where "target" is now.
     place: (keys: string[], k: string, target: string) => {
       const list = sort(keys), from = list.indexOf(k), to = list.indexOf(target);
       if (from < 0 || to < 0 || from === to) return;
       list.splice(from, 1); list.splice(to, 0, k);
-      const order = [...state.order.filter(x => !list.includes(x)), ...list];
-      update({ ...state, order });
-      if (!owner) return;
-      clearTimeout(timer.current); // save once the dragging settles
-      timer.current = setTimeout(() => supabase().from("play_orders").upsert({ ids: order }).then(({ error }) => { if (error) alert(`Video order was not saved: ${error.message}`); }), 600);
+      update({ order: [...state.order.filter(x => !list.includes(x)), ...list] });
     },
   };
 }

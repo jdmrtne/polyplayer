@@ -24,7 +24,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
   const image = useRef<HTMLImageElement>(null);
   const stage = useRef<HTMLDivElement>(null), video = useRef<HTMLVideoElement>(null);
 
-  const [sheet, setSheet] = useState<"settings" | "list" | null>(null), [ratio, setRatio] = useState(16 / 9), [big, setBig] = useState(false);
+  const [sheet, setSheet] = useState<"list" | "settings" | "tune" | null>(null), [ratio, setRatio] = useState(16 / 9), [big, setBig] = useState(false);
   const settingsBox = useRef<HTMLDetailsElement>(null), listBox = useRef<HTMLDetailsElement>(null);
   // Panels start closed on phones and open on wider screens.
   useEffect(() => {
@@ -135,7 +135,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
   return (
     <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_18rem]">
       <div ref={stage} className={big ? "fixed inset-0 z-50 bg-shell p-2" : "min-w-0"}>
-      <section className={`window relative flex min-w-0 flex-col ${big ? "h-full !overflow-y-auto" : `md:block ${shared ? "max-md:h-[calc(100dvh-1.5rem)]" : "max-md:h-[calc(100dvh-5.4rem)]"}`}`}>
+      <section className={`window relative flex min-w-0 flex-col ${sheet === "tune" ? (big ? "h-[58dvh]" : "max-md:h-[calc(58dvh-5.4rem)] md:block") : big ? "h-full !overflow-y-auto" : `md:block ${shared ? "max-md:h-[calc(100dvh-1.5rem)]" : "max-md:h-[calc(100dvh-5.4rem)]"}`}`}>
         <div className="titlebar"><h1 className="min-w-0 grow truncate">♡ Now playing: {m.name}</h1><button className={`btn ${big ? "" : "md:hidden"}`} aria-label="Playlist" title="Playlist" onClick={() => setSheet("list")}><svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h13M3 12h8M3 18h8" /><path d="M15 12.5v7l6-3.500z" fill="currentColor" /></svg></button><button className="btn" aria-label={big ? "Exit full screen" : "Fullscreen"} title="Fullscreen (F)" onClick={full}>{big ? "✕" : <Icon name="full" />}</button></div>
         <div className={`flex min-h-0 grow flex-col p-3 ${big ? "pb-10" : "max-md:pb-10 md:block"}`}>
           <div className={`flex grow items-center justify-center ${big ? "min-h-[40vh] [container-type:size]" : "min-h-0 max-md:[container-type:size] md:block md:[container-type:inline-size]"}`}>
@@ -152,6 +152,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
             </div>
           </div>
           </div>
+          <div className={sheet === "tune" ? (big ? "hidden" : "max-md:hidden") : "contents"}>
           {captions?.[m.id] && <p className="mt-2 max-h-20 shrink-0 overflow-y-auto text-center font-bold">{captions[m.id]}</p>}
           {isVideo && <div className="mt-2 flex items-center gap-2 text-sm font-bold">
             <span>{clock(time)}</span>
@@ -165,18 +166,28 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
             <button className="btn" aria-label="Next" title="Next (N)" onClick={() => go(1)}><Icon name="next" /></button>
             <button className={`absolute right-0 grid h-11 w-11 place-items-center text-berry ${big ? "" : "md:hidden"}`} aria-label="Settings" title="Settings" onClick={() => setSheet("settings")}><svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2.5" /><circle cx="12" cy="12" r="2.5" /><circle cx="12" cy="19" r="2.5" /></svg></button>
           </div>
+          </div>
           {!big && <div className="mx-auto mt-2 hidden w-full max-w-3xl items-center justify-center gap-3 text-sm font-bold md:flex [&>*:nth-child(2)]:flex-1 [&>*:nth-child(3)]:w-36">{controls}</div>}
         </div>
       </section>
       {overlay}
-      {sheet && <div className={`fixed inset-0 z-[60] flex items-end justify-center bg-ink/40 p-2 ${big ? "" : "md:hidden"}`} onClick={() => setSheet(null)}>
+      {sheet === "tune" && <div role="dialog" aria-label="Player Settings" className={`window fixed inset-x-1 bottom-1 z-[60] flex h-[41dvh] flex-col ${big ? "" : "md:hidden"}`}>
+        <h2 className="titlebar !py-1 text-sm">Player Settings<span className="flex gap-2"><button className="btn !min-h-9 text-xs" onClick={() => change(DEFAULTS[mode])}>Reset</button><button className="btn !min-h-9 !min-w-9" aria-label="Close" onClick={() => setSheet(null)}>✕</button></span></h2>
+        <div className="min-h-0 overflow-y-auto p-2 text-xs font-bold">
+          <div className="grid grid-cols-3 gap-1">{(Object.keys(MODES) as Mode[]).map(k => <button key={k} className="btn !min-h-9 !px-1 text-xs" aria-pressed={mode === k} onClick={() => setMode(k)}>{MODES[k].label}</button>)}</div>
+          {mode === "rpg16" && <label className="mt-2 flex items-center justify-between">Palette <select className="btn !min-h-9" value={settings.palette} onChange={e => change({ palette: +e.target.value })}>{["Vivid", "Warm", "Cool"].map((n, v) => <option key={n} value={v}>{n}</option>)}</select></label>}
+          <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">{SLIDERS.map(([key, label, min, max, step]) => <label key={key} className="block"><span className="flex justify-between gap-1">{label}<output>{+settings[key].toFixed(2)}</output></span>
+            <input type="range" className="h-8 w-full" min={min} max={max} step={step} value={settings[key]} onChange={e => change({ [key]: +e.target.value })} /></label>)}</div>
+        </div>
+      </div>}
+      {sheet && sheet !== "tune" && <div className={`fixed inset-0 z-[60] flex items-end justify-center bg-ink/40 p-2 ${big ? "" : "md:hidden"}`} onClick={() => setSheet(null)}>
         <div role="dialog" aria-label={sheet === "list" ? "Playlist" : "Settings"} className="window flex max-h-[70dvh] w-full max-w-md flex-col" onClick={e => e.stopPropagation()}>
           <h2 className="titlebar">{sheet === "list" ? `Playlist ${items.indexOf(m) + 1} / ${items.length}` : "Settings"}<button className="btn" aria-label="Close" onClick={() => setSheet(null)}>✕</button></h2>
           <div className="min-h-0 overflow-y-auto">
             {sheet === "list" ? playlist : <div className="grid gap-2 p-3 text-sm font-bold">
               {controls}
               <div className="-mx-2">{styles}</div>
-              {!shared && <details className="window"><summary className="titlebar cursor-pointer">Player Settings</summary>{sliders}</details>}
+              {!shared && <button className="btn w-full" onClick={() => { setSheet("tune"); window.scrollTo(0, 0); }}>Player Settings</button>}
             </div>}
           </div>
         </div>

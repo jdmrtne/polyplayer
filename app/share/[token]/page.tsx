@@ -33,5 +33,6 @@ export default async function Share({ params }: { params: Promise<{ token: strin
   // Current account settings win over the copy saved when the link was made.
   const live = (await db.from("player_prefs").select("media_id, prefs").eq("user_id", share.user_id)).data ?? [];
   const prefs = { ...share.prefs, ...Object.fromEntries(live.map(r => [r.media_id, r.prefs])) };
-  return <SharedPlayer items={items} prefs={prefs} gift={visible} />;
+  const volumes = (await db.auth.admin.getUserById(share.user_id)).data.user?.user_metadata?.volumes;
+  return <SharedPlayer volumes={volumes} items={items} prefs={prefs} gift={visible} />;
 }

@@ -5,6 +5,7 @@ import { RetroPlayer } from "./RetroPlayer";
 import { StartScreen } from "./StartScreen";
 import { Media } from "@/lib/media";
 import { Prefs, START, writePrefs } from "@/lib/prefs";
+import { applyVolume, useVolumes, Volumes } from "@/lib/volume";
 import { Gift } from "@/lib/gift";
 
 type Open = "letter" | "more" | "notes" | "voice" | null;
@@ -15,7 +16,7 @@ function Typed({ text }: { text: string }) {
   return <p className="whitespace-pre-line" onClick={() => setN(text.length)}>{text.slice(0, n)}</p>;
 }
 
-export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Record<string, Prefs>; gift: Gift }) {
+export function SharedPlayer({ items, prefs, gift, volumes }: { volumes?: Partial<Volumes>; items: Media[]; prefs: Record<string, Prefs>; gift: Gift }) {
   // Every visit starts with the owner's settings. A viewer's changes last only for that visit.
   useState(() => {
     for (const { id } of items) {
@@ -30,17 +31,18 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
   const days = gift.since ? Math.max(0, Math.floor((Date.now() - new Date(`${gift.since}T00:00:00`).getTime()) / 86400000)) : null;
 
   const [track, setTrack] = useState(0);
+  const [vols, setVols] = useVolumes(volumes, false);
+  useEffect(() => { if (song.current) applyVolume(song.current, vols.music); }, [vols.music]);
   const [greeted, setGreeted] = useState(!(gift.on.welcome && gift.welcome.trim()));
   const [unsealed, setUnsealed] = useState(false);
   const openNow = useRef(open);
   openNow.current = open;
-  // The song gives way to any video or voice message that is playing with sound.
+  // The song gives way to a voice message.
   useEffect(() => {
     const t = setInterval(() => {
       const s = song.current;
       if (!s || !touched) return;
-      const busy = Array.from(root.current?.querySelectorAll<HTMLMediaElement>("video, audio[data-voice]") ?? [] as HTMLMediaElement[]).some(x => !x.paused && !x.muted && !x.ended);
-      s.volume = 0.35;
+      const busy = Array.from(root.current?.querySelectorAll<HTMLMediaElement>("audio[data-voice]") ?? [] as HTMLMediaElement[]).some(x => !x.paused && !x.muted && !x.ended);
       if (busy || quiet) s.pause(); else if (s.paused) s.play().catch(() => {});
     }, 400);
     return () => clearInterval(t);
@@ -81,7 +83,7 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
   return (
     <Ctx.Provider value={{ items, uploads: [], loading: false, error: "", add: async () => {}, remove: async () => {} }}>
       <div ref={root} className="shared-view" onClickCapture={() => { if (!touched) begin(); }}>
-        {hasSong && <audio ref={song} src={gift.songs[track].path} loop={gift.songs.length === 1} onEnded={() => setTrack((track + 1) % gift.songs.length)} />}
+        {hasSong && <audio ref={song} crossOrigin="anonymous" src={gift.songs[track].path} loop={gift.songs.length === 1} onEnded={() => setTrack((track + 1) % gift.songs.length)} />}
         {started && !greeted ? <div className="fixed inset-0 z-[60] flex items-center justify-center bg-blush p-4">
             <div role="dialog" aria-label="Message" className="window flex max-h-[80dvh] w-full max-w-sm flex-col">
               <p className="min-h-0 overflow-y-auto whitespace-pre-line p-6 text-center text-lg font-bold [overflow-wrap:anywhere]">{gift.welcome}</p>
@@ -89,7 +91,7 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
             </div>
           </div>
           : started
-          ? <RetroPlayer shared music={hasSong ? { names: gift.songs.map(s => s.name), current: track, on: !quiet, set: (on, i) => { if (i !== undefined) setTrack(i); setQuiet(!on); } } : undefined} captions={gift.on.captions ? gift.captions : undefined} extras={extras} overlay={overlay} onEnd={() => { if (hasLetter && openNow.current !== "letter") show("letter"); }} onLetter={hasLetter ? () => show("letter") : undefined} />
+          ? <RetroPlayer shared volumes={vols} music={hasSong ? { names: gift.songs.map(s => s.name), current: track, on: !quiet, volume: vols.music, setVolume: music => setVols({ music }), set: (on, i) => { if (i !== undefined) setTrack(i); setQuiet(!on); } } : undefined} captions={gift.on.captions ? gift.captions : undefined} extras={extras} overlay={overlay} onEnd={() => { if (hasLetter && openNow.current !== "letter") show("letter"); }} onLetter={hasLetter ? () => show("letter") : undefined} />
           : <StartScreen name={gift.name} days={days} photo={gift.photo || items.find(i => i.type === "photo" && i.url)?.url} onStart={() => { begin(); setStarted(true); }} />}
       </div>
     </Ctx.Provider>

@@ -7,13 +7,14 @@ import { Mode, MODES } from "@/lib/media";
 import { RetroCanvas } from "./RetroCanvas";
 import { DEFAULTS, Settings } from "@/lib/gl/engine";
 import { Prefs, START, readPrefs, writePrefs } from "@/lib/prefs";
+import { applyVolume, useVolumes, Volumes } from "@/lib/volume";
 import { savePrefs } from "@/lib/prefs-sync";
 
 const SLIDERS = [["resolution", "Resolution", 80, 480, 8], ["pixel", "Pixel intensity", 1, 4, 0.25], ["color", "Color intensity", 0, 2, 0.05], ["brightness", "Brightness", -0.4, 0.4, 0.05], ["contrast", "Contrast", 0.5, 2, 0.05], ["dithering", "Dithering", 0, 1, 0.1]] as const;
 const REPEAT = ["off", "all", "one"] as const;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd, onLetter, music }: { startId?: string; shared?: boolean; captions?: Record<string, string>; extras?: React.ReactNode; overlay?: React.ReactNode; onEnd?: () => void; onLetter?: () => void; music?: { names: string[]; current: number; on: boolean; set: (on: boolean, i?: number) => void } }) {
+export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd, onLetter, music, volumes }: { startId?: string; shared?: boolean; captions?: Record<string, string>; extras?: React.ReactNode; overlay?: React.ReactNode; onEnd?: () => void; onLetter?: () => void; volumes?: Partial<Volumes>; music?: { names: string[]; current: number; on: boolean; volume: number; setVolume: (v: number) => void; set: (on: boolean, i?: number) => void } }) {
   const [tab, setTab] = useState<"video" | "music">("video");
   const { items, loading } = useMedia();
   const [id, setId] = useState(startId);
@@ -39,9 +40,12 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
   const m = items.find(x => x.id === id) ?? items.find(x => x.id === order[0]);
   // Each file keeps its own settings; a file without any starts at the defaults.
   const prefs = (m && readPrefs(m.id)) || START;
-  const { mode, all, speed, volume } = prefs;
+  const { mode, all, speed } = prefs;
+  const [vols, setVols] = useVolumes(volumes, !shared);
+  const volume = vols.video, musicVolume = music ? music.volume : vols.music;
   const save = (patch: Partial<Prefs>) => { if (m) { const next = { ...prefs, ...patch }; writePrefs(m.id, next); if (!shared) savePrefs(m.id, next); } setSaves(n => n + 1); };
-  const setMode = (mode: Mode) => save({ mode }), setSpeed = (speed: number) => save({ speed }), setVolume = (volume: number) => save({ volume });
+  const setMode = (mode: Mode) => save({ mode }), setSpeed = (speed: number) => save({ speed }), setVolume = (video: number) => setVols({ video });
+  const setMusicVolume = (v: number) => music ? music.setVolume(v) : setVols({ music: v });
   const setAll = (all: Prefs["all"]) => save({ all });
 
   const go = (d: number) => {
@@ -83,7 +87,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
     const t = setTimeout(ended, 5000);
     return () => clearTimeout(t);
   });
-  useEffect(() => { if (video.current) { video.current.volume = volume; video.current.playbackRate = speed; if (video.current.readyState) setLength(video.current.duration); } }, [volume, speed, m?.id]);
+  useEffect(() => { if (video.current) { applyVolume(video.current, volume); video.current.playbackRate = speed; if (video.current.readyState) setLength(video.current.duration); } }, [volume, speed, m?.id]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest("input,select,button,a")) return;
@@ -114,12 +118,11 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
             <button className="btn w-full" onClick={() => change(DEFAULTS[mode])}>Reset</button>
           </div>
   );
-  // The song gives way to a video with sound, so choosing the song pauses the video.
-  const songOn = !!music?.on && !(playing && isVideo && !muted);
+  const songOn = !!music?.on;
   const videoList = <ul className="max-h-72 overflow-y-auto p-2">{items.map(x => <li key={x.id}><button aria-current={x.id === m.id} className={`flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-blush ${x.id === m.id ? "bg-blush font-extrabold text-berry" : ""}`} onClick={() => pick(x.id)}><Thumb m={x} className="h-10 w-16 shrink-0 rounded-md" /><span className="min-w-0 truncate">{x.name}</span></button></li>)}{onLetter && <li><button className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-blush" onClick={() => { setSheet(null); onLetter(); }}><span aria-hidden className="grid h-10 w-16 shrink-0 place-items-center rounded-md bg-blush text-xl">💌</span><span className="min-w-0 truncate">A letter for you</span></button></li>}</ul>;
   const playlist = !music ? videoList : <>
     <div role="tablist" className="grid grid-cols-2 gap-2 p-2 pb-0">{(["video", "music"] as const).map(t => <button key={t} role="tab" className="btn" aria-selected={tab === t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t === "video" ? "Video" : "Music"}</button>)}</div>
-    {tab === "video" ? videoList : <ul className="max-h-72 overflow-y-auto p-2">{music.names.map((name, i) => { const now = songOn && i === music.current; return <li key={i}><button className={`flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-blush ${now ? "bg-blush font-extrabold text-berry" : ""}`} onClick={() => { if (now) return music.set(false); video.current?.pause(); setPlaying(false); music.set(true, i); }}>
+    {tab === "video" ? videoList : <ul className="max-h-72 overflow-y-auto p-2">{music.names.map((name, i) => { const now = songOn && i === music.current; return <li key={i}><button className={`flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-blush ${now ? "bg-blush font-extrabold text-berry" : ""}`} onClick={() => { if (now) return music.set(false); music.set(true, i); }}>
       <span aria-hidden className="grid h-10 w-16 shrink-0 place-items-center rounded-md bg-blush text-xl">♫</span><span className="min-w-0 grow truncate">{name}</span><span className="text-sm">{now ? "Pause" : "Play"}</span></button></li>; })}</ul>}
   </>;
   const controls = <>
@@ -127,12 +130,17 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
               <button className="btn" title="Shuffle" aria-pressed={shuffle} onClick={() => { setId(m.id); setShuffle(!shuffle); }}><Icon name="shuffle" />Shuffle</button>
               <button className="btn" title="Repeat" aria-pressed={repeat !== "off"} onClick={() => setRepeat(REPEAT[(REPEAT.indexOf(repeat) + 1) % 3])}><Icon name="repeat" />Repeat: {repeat}</button>
             </div>
-            {isVideo && <>
-              <div className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-2">
+            {(isVideo || !shared) && <>
+              <div className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-2 md:min-w-48 md:flex-1">
+
                 <button className="btn !px-0" aria-label={muted ? "Unmute" : "Mute"} title={muted ? "Unmute" : "Mute"} aria-pressed={muted} onClick={() => setMuted(!muted)}><svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />{muted || volume === 0 ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M17 8.500a5 5 0 0 1 0 7M20 6a9 9 0 0 1 0 12" />}</svg></button>
-                <input aria-label="Volume" type="range" className="h-8 w-full" min={0} max={1} step={0.05} value={muted ? 0 : volume} onChange={e => { setMuted(false); setVolume(+e.target.value); }} />
+                <input aria-label="Video volume" title="Video volume" type="range" className="h-8 w-full" min={0} max={1} step={0.05} value={muted ? 0 : volume} onChange={e => { setMuted(false); setVolume(+e.target.value); }} />
               </div>
-              <label className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-2" title="Speed"><svg aria-hidden className="justify-self-center" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-5" /></svg><select aria-label="Speed" className="btn w-full" value={speed} onChange={e => setSpeed(+e.target.value)}>{[0.5, 1, 1.25, 1.5, 2].map(x => <option key={x} value={x}>{x}x</option>)}</select></label>
+            </>}
+            {(music || !shared) && <label className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-2 md:min-w-48 md:flex-1" title="Music volume"><span aria-hidden className="justify-self-center text-xl">♫</span>
+              <input aria-label="Music volume" type="range" className="h-8 w-full" min={0} max={1} step={0.05} value={musicVolume} onChange={e => setMusicVolume(+e.target.value)} /></label>}
+            {isVideo && <>
+              <label className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-2 md:w-40" title="Speed"><svg aria-hidden className="justify-self-center" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-5" /></svg><select aria-label="Speed" className="btn w-full" value={speed} onChange={e => setSpeed(+e.target.value)}>{[0.5, 1, 1.25, 1.5, 2].map(x => <option key={x} value={x}>{x}x</option>)}</select></label>
             </>}
   </>;
   return (
@@ -148,7 +156,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
                 : isVideo ? <video key={m.id} ref={video} crossOrigin="anonymous" src={m.url} playsInline autoPlay={playing} muted={muted} onClick={toggle} onEnded={ended}
                     onPlay={() => setPlaying(true)} onPause={e => { if (!e.currentTarget.ended) setPlaying(false); }}
                     onTimeUpdate={e => { setTime(e.currentTarget.currentTime); setLength(e.currentTarget.duration || 0); }}
-                    onLoadedMetadata={e => { const v = e.currentTarget; setRatio(v.videoWidth / v.videoHeight || 16 / 9); setLength(v.duration); v.volume = volume; v.playbackRate = speed; if (playing) v.play().catch(() => { v.muted = true; setMuted(true); v.play().catch(() => setPlaying(false)); }); /* browsers may refuse autoplay with sound */ }}
+                    onLoadedMetadata={e => { const v = e.currentTarget; setRatio(v.videoWidth / v.videoHeight || 16 / 9); setLength(v.duration); applyVolume(v, volume); v.playbackRate = speed; if (playing) v.play().catch(() => { v.muted = true; setMuted(true); v.play().catch(() => setPlaying(false)); }); /* browsers may refuse autoplay with sound */ }}
                     className={`h-full min-h-0 w-full object-contain ${effect ? "opacity-0" : ""}`} />
                 : <img key={m.id} ref={image} crossOrigin="anonymous" src={m.url} alt={m.name} onLoad={e => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight || 16 / 9)} className={`h-full min-h-0 w-full object-contain ${effect ? "opacity-0" : ""}`} />}
               {effect && <RetroCanvas source={() => video.current ?? image.current} settings={settings} mode={mode} onFail={() => setNoGl(true)} />}
@@ -170,7 +178,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
             <button className={`absolute right-0 grid h-11 w-11 place-items-center text-berry ${big ? "" : "md:hidden"}`} aria-label="Settings" title="Settings" onClick={() => setSheet("settings")}><svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2.5" /><circle cx="12" cy="12" r="2.5" /><circle cx="12" cy="19" r="2.5" /></svg></button>
           </div>
           </div>
-          {!big && <div className="mx-auto mt-2 hidden w-full max-w-3xl items-center justify-center gap-3 text-sm font-bold md:flex [&>*:nth-child(2)]:flex-1 [&>*:nth-child(3)]:w-36">{controls}</div>}
+          {!big && <div className="mx-auto mt-2 hidden w-full max-w-3xl items-center justify-center gap-3 text-sm font-bold md:flex md:flex-wrap">{controls}</div>}
         </div>
       </section>
       {overlay}

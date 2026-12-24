@@ -25,7 +25,7 @@ export default async function Share({ params }: { params: Promise<{ token: strin
   // Unchecked items are never sent to the viewer. Only files in the owner's folder are signed.
   const sign = async (on: boolean, path: string) => on && path.startsWith(`${share.user_id}/`) && !path.includes("..")
     ? (await db.storage.from(BUCKET).createSignedUrl(path, 21600)).data?.signedUrl ?? "" : "";
-  const visible: Gift = { on: gift.on, name: gift.on.start ? gift.name : "", since: gift.on.start ? gift.since : "",
+  const visible: Gift = { on: gift.on, welcome: gift.on.welcome ? gift.welcome : "", name: gift.on.start ? gift.name : "", since: gift.on.start ? gift.since : "",
     captions: gift.on.captions ? gift.captions : {}, letter: gift.on.letter ? gift.letter : "", notes: gift.on.notes ? gift.notes : [],
     song: "", songs: (await Promise.all(songsOf(gift).map(async s => ({ name: s.name, path: await sign(gift.on.song, s.path) })))).filter(s => s.path),
     voice: "", voices: (await Promise.all(voicesOf(gift).map(async s => ({ name: s.name, path: await sign(gift.on.voice, s.path) })))).filter(s => s.path),

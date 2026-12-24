@@ -30,6 +30,8 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
   const days = gift.since ? Math.max(0, Math.floor((Date.now() - new Date(`${gift.since}T00:00:00`).getTime()) / 86400000)) : null;
 
   const [track, setTrack] = useState(0);
+  const [greeted, setGreeted] = useState(!(gift.on.welcome && gift.welcome.trim()));
+  const [unsealed, setUnsealed] = useState(false);
   // The song gives way to any video or voice message that is playing with sound.
   useEffect(() => {
     const t = setInterval(() => {
@@ -44,7 +46,7 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
   // Try to start the song right away. If the browser blocks it, the first tap starts it.
   useEffect(() => { song.current?.play().then(() => setTouched(true)).catch(() => {}); }, []);
   const begin = () => { setTouched(true); song.current?.play().catch(() => {}); };
-  const show = (o: Open) => { setPicked(null); setOpen(o); };
+  const show = (o: Open) => { setUnsealed(false); setPicked(null); setOpen(o); };
 
   const hasNotes = gift.on.notes && gift.notes.length > 0, hasVoice = gift.voices.length > 0;
   const extras = (hasNotes || hasVoice) && <button className="absolute left-0 grid h-11 w-11 place-items-center text-berry" aria-label="More for you" title="More for you" onClick={() => show("more")}>
@@ -55,7 +57,14 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
     <div role="dialog" className={`window flex w-full flex-col ${open === "letter" || open === "more" ? "h-[min(30rem,80dvh)] max-w-sm" : "max-h-[80dvh] max-w-md"}`}>
       <h2 className="titlebar">{open === "letter" ? "For you" : open === "more" ? "More for you" : open === "voice" ? "Listen" : note?.title || "Open when…"}<button className="btn" aria-label="Close" onClick={() => setOpen(null)}>✕</button></h2>
       <div className="min-h-0 grow overflow-y-auto overflow-x-hidden p-4 font-bold [overflow-wrap:anywhere]">
-        {open === "letter" ? <Typed text={gift.letter} />
+        {open === "letter" ? unsealed ? <Typed text={gift.letter} />
+          : <div className="grid min-h-full place-content-center justify-items-center gap-3 text-center">
+            <p className="text-xl font-extrabold text-berry">You got a new message</p>
+            <button aria-label="Open the envelope" className="cursor-pointer transition-transform hover:scale-105 active:scale-95" onClick={() => setUnsealed(true)}>
+              <svg aria-hidden width="170" height="120" viewBox="0 0 170 120" stroke="var(--color-berry)" strokeWidth="4" strokeLinejoin="round"><rect x="4" y="4" width="162" height="112" rx="8" fill="var(--color-blush)" /><path d="M6 112 66 62M164 112 104 62" fill="none" /><path d="M6 8 85 74 164 8" fill="var(--color-cotton)" /><path d="M85 88c-22-13-19-34-7-34 4 0 7 3 7 7 0-4 3-7 7-7 12 0 15 21-7 34z" fill="var(--color-berry)" /></svg>
+            </button>
+            <p className="text-sm">Click the envelope to open</p>
+          </div>
           : open === "more" ? <div className="grid gap-2">
             {hasNotes && <button className="btn" onClick={() => show("notes")}>✉ Open when…</button>}
             {hasVoice && <button className="btn" onClick={() => show("voice")}>🎙 Voice messages</button>}
@@ -71,7 +80,13 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
     <Ctx.Provider value={{ items, uploads: [], loading: false, error: "", add: async () => {}, remove: async () => {} }}>
       <div ref={root} className="shared-view" onClickCapture={() => { if (!touched) begin(); }}>
         {hasSong && <audio ref={song} src={gift.songs[track].path} loop={gift.songs.length === 1} onEnded={() => setTrack((track + 1) % gift.songs.length)} />}
-        {started
+        {started && !greeted ? <div className="fixed inset-0 z-[60] flex items-center justify-center bg-blush p-4">
+            <div role="dialog" aria-label="Message" className="window flex max-h-[80dvh] w-full max-w-sm flex-col">
+              <p className="min-h-0 overflow-y-auto whitespace-pre-line p-6 text-center text-lg font-bold [overflow-wrap:anywhere]">{gift.welcome}</p>
+              <button className="btn btn-main mx-6 mb-5 shrink-0" onClick={() => { begin(); setGreeted(true); }}>OK</button>
+            </div>
+          </div>
+          : started
           ? <RetroPlayer shared music={hasSong ? { names: gift.songs.map(s => s.name), current: track, on: !quiet, set: (on, i) => { if (i !== undefined) setTrack(i); setQuiet(!on); } } : undefined} captions={gift.on.captions ? gift.captions : undefined} extras={extras} overlay={overlay} onEnd={() => hasLetter && show("letter")} onLetter={hasLetter ? () => show("letter") : undefined} />
           : <StartScreen name={gift.name} days={days} photo={gift.photo || items.find(i => i.type === "photo" && i.url)?.url} onStart={() => { begin(); setStarted(true); }} />}
       </div>

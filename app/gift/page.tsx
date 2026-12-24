@@ -97,6 +97,7 @@ export default function GiftEditor() {
         {g.photo ? <button className="btn text-sm" onClick={removePhoto}>Remove photo</button>
           : <p className="text-sm">No photo chosen, so your first uploaded memory photo is used.</p>}
       </>)}
+      {section("welcome", "Welcome message (after Press start)", <textarea aria-label="Welcome message" rows={4} className={box} placeholder="Write what she sees before the player opens" value={g.welcome} onChange={e => set({ welcome: e.target.value })} />)}
       {section("captions", "Captions", items.length ? items.map(m => <label key={m.id} className="flex items-center gap-2">
         <Thumb m={m} className="h-12 w-16 shrink-0 rounded-md" />
         <input className={box} aria-label={`Caption for ${m.name}`} placeholder={m.name} value={g.captions[m.id] ?? ""} onChange={e => set({ captions: { ...g.captions, [m.id]: e.target.value } })} />

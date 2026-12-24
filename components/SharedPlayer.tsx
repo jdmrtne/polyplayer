@@ -48,7 +48,7 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
     <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"><rect x="8" y="3" width="13" height="13" rx="2" /><path d="M16 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h3" /></svg>
   </button>;
   const note = picked === null ? null : gift.notes[picked];
-  const overlay = open && <div className={`fixed inset-0 z-[70] flex justify-center bg-ink/40 p-4 ${open === "letter" || open === "more" ? "items-center" : "items-end"}`}>
+  const overlay = open && <div className={`fixed inset-0 z-[70] flex items-center justify-center bg-ink/40 p-4`}>
     <div role="dialog" className={`window flex w-full flex-col ${open === "letter" || open === "more" ? "h-[min(30rem,80dvh)] max-w-sm" : "max-h-[80dvh] max-w-md"}`}>
       <h2 className="titlebar">{open === "letter" ? "For you" : open === "more" ? "More for you" : open === "voice" ? "Listen" : note?.title || "Open when…"}<button className="btn" aria-label="Close" onClick={() => setOpen(null)}>✕</button></h2>
       <div className="min-h-0 grow overflow-y-auto overflow-x-hidden p-4 font-bold [overflow-wrap:anywhere]">

@@ -44,7 +44,7 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
   const show = (o: Open) => { setPicked(null); setOpen(o); };
 
   const hasNotes = gift.on.notes && gift.notes.length > 0, hasVoice = gift.on.voice && !!gift.voice;
-  const extras = (hasNotes || hasVoice || hasSong) && <button className="absolute left-0 grid h-11 w-11 place-items-center text-berry" aria-label="More for you" title="More for you" onClick={() => show("more")}>
+  const extras = (hasNotes || hasVoice) && <button className="absolute left-0 grid h-11 w-11 place-items-center text-berry" aria-label="More for you" title="More for you" onClick={() => show("more")}>
     <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"><rect x="8" y="3" width="13" height="13" rx="2" /><path d="M16 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h3" /></svg>
   </button>;
   const note = picked === null ? null : gift.notes[picked];
@@ -56,7 +56,6 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
           : open === "more" ? <div className="grid gap-2">
             {hasNotes && <button className="btn" onClick={() => show("notes")}>✉ Open when…</button>}
             {hasVoice && <button className="btn" onClick={() => show("voice")}>🎙 Voice message</button>}
-            {hasSong && <button className="btn" aria-pressed={!quiet} onClick={() => setQuiet(!quiet)}>♫ Our song: {quiet ? "off" : "on"}</button>}
           </div>
           : open === "voice" ? <audio data-voice controls src={gift.voice} className="w-full" />
           : note ? <p className="whitespace-pre-line">{note.text}</p>
@@ -70,7 +69,7 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
       <div ref={root} className="shared-view" onClickCapture={() => { if (!touched) begin(); }}>
         {hasSong && <audio ref={song} src={gift.song} loop />}
         {started
-          ? <RetroPlayer shared captions={gift.on.captions ? gift.captions : undefined} extras={extras} overlay={overlay} onEnd={() => hasLetter && show("letter")} onLetter={hasLetter ? () => show("letter") : undefined} />
+          ? <RetroPlayer shared music={hasSong ? { on: !quiet, set: on => setQuiet(!on) } : undefined} captions={gift.on.captions ? gift.captions : undefined} extras={extras} overlay={overlay} onEnd={() => hasLetter && show("letter")} onLetter={hasLetter ? () => show("letter") : undefined} />
           : <StartScreen name={gift.name} days={days} photo={gift.photo || items.find(i => i.type === "photo" && i.url)?.url} onStart={() => { begin(); setStarted(true); }} />}
       </div>
     </Ctx.Provider>

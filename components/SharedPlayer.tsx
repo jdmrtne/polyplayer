@@ -46,7 +46,7 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
   const begin = () => { setTouched(true); song.current?.play().catch(() => {}); };
   const show = (o: Open) => { setPicked(null); setOpen(o); };
 
-  const hasNotes = gift.on.notes && gift.notes.length > 0, hasVoice = gift.on.voice && !!gift.voice;
+  const hasNotes = gift.on.notes && gift.notes.length > 0, hasVoice = gift.voices.length > 0;
   const extras = (hasNotes || hasVoice) && <button className="absolute left-0 grid h-11 w-11 place-items-center text-berry" aria-label="More for you" title="More for you" onClick={() => show("more")}>
     <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"><rect x="8" y="3" width="13" height="13" rx="2" /><path d="M16 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h3" /></svg>
   </button>;
@@ -58,9 +58,9 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
         {open === "letter" ? <Typed text={gift.letter} />
           : open === "more" ? <div className="grid gap-2">
             {hasNotes && <button className="btn" onClick={() => show("notes")}>✉ Open when…</button>}
-            {hasVoice && <button className="btn" onClick={() => show("voice")}>🎙 Voice message</button>}
+            {hasVoice && <button className="btn" onClick={() => show("voice")}>🎙 Voice messages</button>}
           </div>
-          : open === "voice" ? <audio data-voice controls src={gift.voice} className="w-full" />
+          : open === "voice" ? <div className="grid gap-3">{gift.voices.map((v, i) => <div key={i}><p>{v.name}</p><audio data-voice controls src={v.path} className="w-full" onPlay={e => e.currentTarget.closest("[role=dialog]")?.querySelectorAll("audio").forEach(a => { if (a !== e.currentTarget) a.pause(); })} /></div>)}</div>
           : note ? <p className="whitespace-pre-line">{note.text}</p>
           : <div className="grid gap-2">{gift.notes.map((n, i) => <button key={i} className="btn" onClick={() => setPicked(i)}>✉ {n.title || `Note ${i + 1}`}</button>)}</div>}
       </div>

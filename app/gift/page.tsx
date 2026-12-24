@@ -5,7 +5,7 @@ import { ShareLink } from "@/components/ShareLink";
 import { Thumb } from "@/components/Thumb";
 import { supabase } from "@/lib/supabase/client";
 import { BUCKET, MAX_BYTES } from "@/lib/media";
-import { EMPTY, Gift, songsOf } from "@/lib/gift";
+import { EMPTY, Gift, songsOf, voicesOf } from "@/lib/gift";
 
 const box = "w-full rounded-xl border-2 border-rose bg-white p-2 font-normal";
 
@@ -38,7 +38,7 @@ export default function GiftEditor() {
     const { error } = await db.from("gifts").upsert({ user_id: user.id, data: next });
     setNote(error ? `Could not save: ${error.message}` : "Saved.");
   }
-  async function upload(key: "voice" | "photo", file?: File) {
+  async function upload(key: "photo", file?: File) {
     if (!file) return;
     const ok = key === "photo" ? ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type) : file.type.startsWith("audio/");
     if (!ok || file.size > MAX_BYTES) return setNote(key === "photo" ? "Choose a JPG, PNG, WebP or GIF under 50 MB." : "Choose an audio file under 50 MB.");
@@ -52,23 +52,23 @@ export default function GiftEditor() {
     const next = { ...g, [key]: path };
     setG(next); await save(next);
   }
-  async function addSongs(files: File[]) {
+  async function addAudio(key: "songs" | "voices", files: File[]) {
     const db = supabase(), user = (await db.auth.getSession()).data.session?.user;
     if (!user) return setNote("Log in again.");
-    const songs = [...songsOf(g)], skipped: string[] = [];
+    const list = [...(key === "songs" ? songsOf(g) : voicesOf(g))], skipped: string[] = [];
     for (const file of files) {
       if (!file.type.startsWith("audio/") || file.size > MAX_BYTES) { skipped.push(file.name); continue; }
       setNote(`Uploading ${file.name}…`);
-      const path = `${user.id}/song-${crypto.randomUUID()}`;
+      const path = `${user.id}/${key}-${crypto.randomUUID()}`;
       const { error } = await db.storage.from(BUCKET).upload(path, file, { contentType: file.type });
-      if (error) skipped.push(file.name); else songs.push({ path, name: file.name.replace(/\.[^.]+$/, "") });
+      if (error) skipped.push(file.name); else list.push({ path, name: file.name.replace(/\.[^.]+$/, "") });
     }
-    const next = { ...g, song: "", songs };
+    const next = { ...g, [key === "songs" ? "song" : "voice"]: "", [key]: list };
     setG(next); await save(next);
     if (skipped.length) setNote(`Not uploaded (audio under 50 MB only): ${skipped.join(", ")}`);
   }
-  async function removeSong(path: string) {
-    const next = { ...g, song: "", songs: songsOf(g).filter(s => s.path !== path) };
+  async function removeAudio(key: "songs" | "voices", path: string) {
+    const next = { ...g, [key === "songs" ? "song" : "voice"]: "", [key]: (key === "songs" ? songsOf(g) : voicesOf(g)).filter(s => s.path !== path) };
     setG(next); await save(next);
     await supabase().storage.from(BUCKET).remove([path]);
   }
@@ -104,9 +104,9 @@ export default function GiftEditor() {
       {section("song", "Our songs", <>
         {songsOf(g).map(s => <div key={s.path} className="flex items-center gap-2 rounded-xl bg-blush p-2">
           <span aria-hidden>♫</span><span className="min-w-0 grow truncate">{s.name}</span>
-          <button className="btn text-sm" onClick={() => removeSong(s.path)}>Remove</button>
+          <button className="btn text-sm" onClick={() => removeAudio("songs", s.path)}>Remove</button>
         </div>)}
-        <Pick label="+ Add songs" accept="audio/*" multiple onFiles={addSongs} />
+        <Pick label="+ Add songs" accept="audio/*" multiple onFiles={f => addAudio("songs", f)} />
       </>)}
       {section("letter", "Letter after the last memory", <textarea aria-label="Letter" rows={7} className={box} value={g.letter} onChange={e => set({ letter: e.target.value })} />)}
       {section("notes", "“Open when…” notes", <>
@@ -117,9 +117,12 @@ export default function GiftEditor() {
         </div>)}
         <button className="btn" onClick={() => set({ notes: [...g.notes, { title: "", text: "" }] })}>Add note</button>
       </>)}
-      {section("voice", "Voice message", <>
-        <Pick label={g.voice ? "Replace voice message" : "+ Upload voice message"} accept="audio/*" onFiles={f => upload("voice", f[0])} />
-        <p className="text-sm">{g.voice ? "Uploaded." : "No file yet."}</p>
+      {section("voice", "Voice messages", <>
+        {voicesOf(g).map(s => <div key={s.path} className="flex items-center gap-2 rounded-xl bg-blush p-2">
+          <span aria-hidden>🎙</span><span className="min-w-0 grow truncate">{s.name}</span>
+          <button className="btn text-sm" onClick={() => removeAudio("voices", s.path)}>Remove</button>
+        </div>)}
+        <Pick label="+ Add voice messages" accept="audio/*" multiple onFiles={f => addAudio("voices", f)} />
       </>)}
       <button className="btn btn-main w-full" onClick={() => save()}>Save</button>
       <p role="status" className="text-center font-bold">{note}</p>

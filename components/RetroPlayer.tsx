@@ -20,7 +20,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
   const [, setSaves] = useState(0);
   const [playing, setPlaying] = useState(false), [time, setTime] = useState(0), [length, setLength] = useState(0);
   const [shuffle, setShuffle] = useState(false), [repeat, setRepeat] = useState<(typeof REPEAT)[number]>("off");
-  const [noGl, setNoGl] = useState(false), [muted, setMuted] = useState(false);
+  const [noGl, setNoGl] = useState(false), [muted, setMuted] = useState(!!music) /* with a song, videos start muted */;
   const image = useRef<HTMLImageElement>(null);
   const stage = useRef<HTMLDivElement>(null), video = useRef<HTMLVideoElement>(null);
 

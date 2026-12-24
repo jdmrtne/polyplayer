@@ -40,6 +40,8 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
     }, 400);
     return () => clearInterval(t);
   }, [touched, quiet]);
+  // Try to start the song right away. If the browser blocks it, the first tap starts it.
+  useEffect(() => { song.current?.play().then(() => setTouched(true)).catch(() => {}); }, []);
   const begin = () => { setTouched(true); song.current?.play().catch(() => {}); };
   const show = (o: Open) => { setPicked(null); setOpen(o); };
 

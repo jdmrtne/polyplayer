@@ -26,9 +26,10 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
   const [started, setStarted] = useState(!gift.on.start), [open, setOpen] = useState<Open>(null);
   const [picked, setPicked] = useState<number | null>(null), [quiet, setQuiet] = useState(false), [touched, setTouched] = useState(false);
   const root = useRef<HTMLDivElement>(null), song = useRef<HTMLAudioElement>(null);
-  const hasSong = gift.on.song && !!gift.song, hasLetter = gift.on.letter && !!gift.letter;
+  const hasSong = gift.songs.length > 0, hasLetter = gift.on.letter && !!gift.letter;
   const days = gift.since ? Math.max(0, Math.floor((Date.now() - new Date(`${gift.since}T00:00:00`).getTime()) / 86400000)) : null;
 
+  const [track, setTrack] = useState(0);
   // The song gives way to any video or voice message that is playing with sound.
   useEffect(() => {
     const t = setInterval(() => {
@@ -69,9 +70,9 @@ export function SharedPlayer({ items, prefs, gift }: { items: Media[]; prefs: Re
   return (
     <Ctx.Provider value={{ items, uploads: [], loading: false, error: "", add: async () => {}, remove: async () => {} }}>
       <div ref={root} className="shared-view" onClickCapture={() => { if (!touched) begin(); }}>
-        {hasSong && <audio ref={song} src={gift.song} loop />}
+        {hasSong && <audio ref={song} src={gift.songs[track].path} loop={gift.songs.length === 1} onEnded={() => setTrack((track + 1) % gift.songs.length)} />}
         {started
-          ? <RetroPlayer shared music={hasSong ? { on: !quiet, set: on => setQuiet(!on) } : undefined} captions={gift.on.captions ? gift.captions : undefined} extras={extras} overlay={overlay} onEnd={() => hasLetter && show("letter")} onLetter={hasLetter ? () => show("letter") : undefined} />
+          ? <RetroPlayer shared music={hasSong ? { names: gift.songs.map(s => s.name), current: track, on: !quiet, set: (on, i) => { if (i !== undefined) setTrack(i); setQuiet(!on); } } : undefined} captions={gift.on.captions ? gift.captions : undefined} extras={extras} overlay={overlay} onEnd={() => hasLetter && show("letter")} onLetter={hasLetter ? () => show("letter") : undefined} />
           : <StartScreen name={gift.name} days={days} photo={gift.photo || items.find(i => i.type === "photo" && i.url)?.url} onStart={() => { begin(); setStarted(true); }} />}
       </div>
     </Ctx.Provider>

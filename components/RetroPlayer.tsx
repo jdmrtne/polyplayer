@@ -13,7 +13,7 @@ const SLIDERS = [["resolution", "Resolution", 80, 480, 8], ["pixel", "Pixel inte
 const REPEAT = ["off", "all", "one"] as const;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd, onLetter, music }: { startId?: string; shared?: boolean; captions?: Record<string, string>; extras?: React.ReactNode; overlay?: React.ReactNode; onEnd?: () => void; onLetter?: () => void; music?: { on: boolean; set: (on: boolean) => void } }) {
+export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd, onLetter, music }: { startId?: string; shared?: boolean; captions?: Record<string, string>; extras?: React.ReactNode; overlay?: React.ReactNode; onEnd?: () => void; onLetter?: () => void; music?: { names: string[]; current: number; on: boolean; set: (on: boolean, i?: number) => void } }) {
   const [tab, setTab] = useState<"video" | "music">("video");
   const { items, loading } = useMedia();
   const [id, setId] = useState(startId);
@@ -116,8 +116,8 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
   const videoList = <ul className="max-h-72 overflow-y-auto p-2">{items.map(x => <li key={x.id}><button aria-current={x.id === m.id} className={`flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-blush ${x.id === m.id ? "bg-blush font-extrabold text-berry" : ""}`} onClick={() => pick(x.id)}><Thumb m={x} className="h-10 w-16 shrink-0 rounded-md" /><span className="min-w-0 truncate">{x.name}</span></button></li>)}{onLetter && <li><button className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-blush" onClick={() => { setSheet(null); onLetter(); }}><span aria-hidden className="grid h-10 w-16 shrink-0 place-items-center rounded-md bg-blush text-xl">💌</span><span className="min-w-0 truncate">A letter for you</span></button></li>}</ul>;
   const playlist = !music ? videoList : <>
     <div role="tablist" className="grid grid-cols-2 gap-2 p-2 pb-0">{(["video", "music"] as const).map(t => <button key={t} role="tab" className="btn" aria-selected={tab === t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t === "video" ? "Video" : "Music"}</button>)}</div>
-    {tab === "video" ? videoList : <ul className="p-2"><li><button className={`flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-blush ${songOn ? "bg-blush font-extrabold text-berry" : ""}`} onClick={() => { if (songOn) return music.set(false); video.current?.pause(); setPlaying(false); music.set(true); }}>
-      <span aria-hidden className="grid h-10 w-16 shrink-0 place-items-center rounded-md bg-blush text-xl">♫</span><span className="min-w-0 grow truncate">Our song</span><span className="text-sm">{songOn ? "Pause" : "Play"}</span></button></li></ul>}
+    {tab === "video" ? videoList : <ul className="max-h-72 overflow-y-auto p-2">{music.names.map((name, i) => { const now = songOn && i === music.current; return <li key={i}><button className={`flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-blush ${now ? "bg-blush font-extrabold text-berry" : ""}`} onClick={() => { if (now) return music.set(false); video.current?.pause(); setPlaying(false); music.set(true, i); }}>
+      <span aria-hidden className="grid h-10 w-16 shrink-0 place-items-center rounded-md bg-blush text-xl">♫</span><span className="min-w-0 grow truncate">{name}</span><span className="text-sm">{now ? "Pause" : "Play"}</span></button></li>; })}</ul>}
   </>;
   const controls = <>
             <div className="grid grid-cols-2 gap-2">

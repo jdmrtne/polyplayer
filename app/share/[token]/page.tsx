@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { SharedPlayer } from "@/components/SharedPlayer";
 import { BUCKET, Media } from "@/lib/media";
-import { EMPTY, Gift } from "@/lib/gift";
+import { EMPTY, Gift, songsOf } from "@/lib/gift";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false } };
@@ -24,7 +24,8 @@ export default async function Share({ params }: { params: Promise<{ token: strin
     ? (await db.storage.from(BUCKET).createSignedUrl(path, 21600)).data?.signedUrl ?? "" : "";
   const visible: Gift = { on: gift.on, name: gift.on.start ? gift.name : "", since: gift.on.start ? gift.since : "",
     captions: gift.on.captions ? gift.captions : {}, letter: gift.on.letter ? gift.letter : "", notes: gift.on.notes ? gift.notes : [],
-    song: await sign(gift.on.song, gift.song), voice: await sign(gift.on.voice, gift.voice),
+    song: "", songs: (await Promise.all(songsOf(gift).map(async s => ({ name: s.name, path: await sign(gift.on.song, s.path) })))).filter(s => s.path),
+    voice: await sign(gift.on.voice, gift.voice),
     photo: await sign(gift.on.start, gift.photo) };
   // Current account settings win over the copy saved when the link was made.
   const live = (await db.from("player_prefs").select("media_id, prefs").eq("user_id", share.user_id)).data ?? [];

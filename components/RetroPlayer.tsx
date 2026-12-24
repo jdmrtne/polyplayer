@@ -18,7 +18,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
   const { items, loading } = useMedia();
   const [id, setId] = useState(startId);
   const [, setSaves] = useState(0);
-  const [playing, setPlaying] = useState(false), [time, setTime] = useState(0), [length, setLength] = useState(0);
+  const [playing, setPlaying] = useState(!!shared) /* her link starts playing on open */, [time, setTime] = useState(0), [length, setLength] = useState(0);
   const [shuffle, setShuffle] = useState(false), [repeat, setRepeat] = useState<(typeof REPEAT)[number]>("off");
   const [noGl, setNoGl] = useState(false), [muted, setMuted] = useState(!!music) /* with a song, videos start muted */;
   const image = useRef<HTMLImageElement>(null);
@@ -145,7 +145,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
                 : isVideo ? <video key={m.id} ref={video} crossOrigin="anonymous" src={m.url} playsInline autoPlay={playing} muted={muted} onClick={toggle} onEnded={ended}
                     onPlay={() => setPlaying(true)} onPause={e => { if (!e.currentTarget.ended) setPlaying(false); }}
                     onTimeUpdate={e => { setTime(e.currentTarget.currentTime); setLength(e.currentTarget.duration || 0); }}
-                    onLoadedMetadata={e => { const v = e.currentTarget; setRatio(v.videoWidth / v.videoHeight || 16 / 9); setLength(v.duration); v.volume = volume; v.playbackRate = speed; }}
+                    onLoadedMetadata={e => { const v = e.currentTarget; setRatio(v.videoWidth / v.videoHeight || 16 / 9); setLength(v.duration); v.volume = volume; v.playbackRate = speed; if (playing) v.play().catch(() => { v.muted = true; setMuted(true); v.play().catch(() => setPlaying(false)); }); /* browsers may refuse autoplay with sound */ }}
                     className={`h-full min-h-0 w-full object-contain ${effect ? "opacity-0" : ""}`} />
                 : <img key={m.id} ref={image} crossOrigin="anonymous" src={m.url} alt={m.name} onLoad={e => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight || 16 / 9)} className={`h-full min-h-0 w-full object-contain ${effect ? "opacity-0" : ""}`} />}
               {effect && <RetroCanvas source={() => video.current ?? image.current} settings={settings} mode={mode} onFail={() => setNoGl(true)} />}

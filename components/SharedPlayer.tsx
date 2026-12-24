@@ -32,7 +32,7 @@ export function SharedPlayer({ items, prefs, gift, volumes }: { volumes?: Partia
   const days = gift.since ? Math.max(0, Math.floor((Date.now() - new Date(`${gift.since}T00:00:00`).getTime()) / 86400000)) : null;
 
   const [track, setTrack] = useState(0);
-  const choices = useChoices();
+  const choices = useChoices(false);
   const songKeys = gift.songs.map((_, i) => `song:${i}`);
   const songQueue = choices.sort(songKeys).filter(choices.has).map(k => +k.slice(5));
   // If the current song gets unticked, move to the first ticked one.

@@ -38,7 +38,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
     if (shuffle) for (let k = ids.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [ids[k], ids[j]] = [ids[j], ids[k]]; }
     return ids;
   }, [items, shuffle]);
-  const own = useChoices(), list = choices ?? own;
+  const own = useChoices(!shared), list = choices ?? own;
   const allIds = items.map(x => x.id), sorted = list.sort(allIds);
   // "order" is the shuffled or plain order; a plain one follows the arrangement, and unticked items are skipped.
   const queue = (shuffle ? order : sorted).filter(k => list.has(k));

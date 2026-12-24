@@ -5,6 +5,7 @@ import { RetroPlayer } from "./RetroPlayer";
 import { StartScreen } from "./StartScreen";
 import { Media } from "@/lib/media";
 import { Prefs, START, writePrefs } from "@/lib/prefs";
+import { useChoices } from "@/lib/playlist";
 import { applyVolume, useVolumes, Volumes } from "@/lib/volume";
 import { Gift } from "@/lib/gift";
 
@@ -31,22 +32,28 @@ export function SharedPlayer({ items, prefs, gift, volumes }: { volumes?: Partia
   const days = gift.since ? Math.max(0, Math.floor((Date.now() - new Date(`${gift.since}T00:00:00`).getTime()) / 86400000)) : null;
 
   const [track, setTrack] = useState(0);
+  const choices = useChoices();
+  const songKeys = gift.songs.map((_, i) => `song:${i}`);
+  const songQueue = choices.sort(songKeys).filter(choices.has).map(k => +k.slice(5));
+  // If the current song gets unticked, move to the first ticked one.
+  useEffect(() => { if (songQueue.length && !songQueue.includes(track)) setTrack(songQueue[0]); });
   const [vols, setVols] = useVolumes(volumes, false);
   useEffect(() => { if (song.current) applyVolume(song.current, vols.music); }, [vols.music]);
   const [greeted, setGreeted] = useState(!(gift.on.welcome && gift.welcome.trim()));
   const [unsealed, setUnsealed] = useState(false);
   const openNow = useRef(open);
   openNow.current = open;
+  const none = songQueue.length === 0;
   // The song gives way to a voice message.
   useEffect(() => {
     const t = setInterval(() => {
       const s = song.current;
       if (!s || !touched) return;
       const busy = Array.from(root.current?.querySelectorAll<HTMLMediaElement>("audio[data-voice]") ?? [] as HTMLMediaElement[]).some(x => !x.paused && !x.muted && !x.ended);
-      if (busy || quiet) s.pause(); else if (s.paused) s.play().catch(() => {});
+      if (busy || quiet || none) s.pause(); else if (s.paused) s.play().catch(() => {});
     }, 400);
     return () => clearInterval(t);
-  }, [touched, quiet]);
+  }, [touched, quiet, none]);
   // Try to start the song right away. If the browser blocks it, the first tap starts it.
   useEffect(() => { song.current?.play().then(() => setTouched(true)).catch(() => {}); }, []);
   const begin = () => { setTouched(true); song.current?.play().catch(() => {}); };
@@ -83,7 +90,7 @@ export function SharedPlayer({ items, prefs, gift, volumes }: { volumes?: Partia
   return (
     <Ctx.Provider value={{ items, uploads: [], loading: false, error: "", add: async () => {}, remove: async () => {} }}>
       <div ref={root} className="shared-view" onClickCapture={() => { if (!touched) begin(); }}>
-        {hasSong && <audio ref={song} crossOrigin="anonymous" src={gift.songs[track].path} loop={gift.songs.length === 1} onEnded={() => setTrack((track + 1) % gift.songs.length)} />}
+        {hasSong && <audio ref={song} crossOrigin="anonymous" src={gift.songs[track].path} loop={songQueue.length === 1} onEnded={() => setTrack(songQueue[(songQueue.indexOf(track) + 1) % songQueue.length] ?? track)} />}
         {started && !greeted ? <div className="fixed inset-0 z-[60] flex items-center justify-center bg-blush p-4">
             <div role="dialog" aria-label="Message" className="window flex min-h-[min(20rem,70dvh)] max-h-[85dvh] w-full max-w-md flex-col">
               <p className="min-h-0 grow content-center overflow-y-auto whitespace-pre-line p-6 text-center text-xl font-bold [overflow-wrap:anywhere]">{gift.welcome}</p>
@@ -91,7 +98,7 @@ export function SharedPlayer({ items, prefs, gift, volumes }: { volumes?: Partia
             </div>
           </div>
           : started
-          ? <RetroPlayer shared volumes={vols} music={hasSong ? { names: gift.songs.map(s => s.name), current: track, on: !quiet, volume: vols.music, setVolume: music => setVols({ music }), set: (on, i) => { if (i !== undefined) setTrack(i); setQuiet(!on); } } : undefined} captions={gift.on.captions ? gift.captions : undefined} extras={extras} overlay={overlay} onEnd={() => { if (hasLetter && openNow.current !== "letter") show("letter"); }} onLetter={hasLetter ? () => show("letter") : undefined} />
+          ? <RetroPlayer shared choices={choices} volumes={vols} music={hasSong ? { names: gift.songs.map(s => s.name), current: track, on: !quiet, volume: vols.music, setVolume: music => setVols({ music }), set: (on, i) => { if (i !== undefined) setTrack(i); setQuiet(!on); } } : undefined} captions={gift.on.captions ? gift.captions : undefined} extras={extras} overlay={overlay} onEnd={() => { if (hasLetter && openNow.current !== "letter") show("letter"); }} onLetter={hasLetter ? () => show("letter") : undefined} />
           : <StartScreen name={gift.name} days={days} photo={gift.photo || items.find(i => i.type === "photo" && i.url)?.url} onStart={() => { begin(); setStarted(true); }} />}
       </div>
     </Ctx.Provider>

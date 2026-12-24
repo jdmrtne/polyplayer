@@ -8,13 +8,14 @@ import { RetroCanvas } from "./RetroCanvas";
 import { DEFAULTS, Settings } from "@/lib/gl/engine";
 import { Prefs, START, readPrefs, writePrefs } from "@/lib/prefs";
 import { applyVolume, useVolumes, Volumes } from "@/lib/volume";
+import { Choices, useChoices } from "@/lib/playlist";
 import { savePrefs } from "@/lib/prefs-sync";
 
 const SLIDERS = [["resolution", "Resolution", 80, 480, 8], ["pixel", "Pixel intensity", 1, 4, 0.25], ["color", "Color intensity", 0, 2, 0.05], ["brightness", "Brightness", -0.4, 0.4, 0.05], ["contrast", "Contrast", 0.5, 2, 0.05], ["dithering", "Dithering", 0, 1, 0.1]] as const;
 const REPEAT = ["off", "all", "one"] as const;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd, onLetter, music, volumes }: { startId?: string; shared?: boolean; captions?: Record<string, string>; extras?: React.ReactNode; overlay?: React.ReactNode; onEnd?: () => void; onLetter?: () => void; volumes?: Partial<Volumes>; music?: { names: string[]; current: number; on: boolean; volume: number; setVolume: (v: number) => void; set: (on: boolean, i?: number) => void } }) {
+export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd, onLetter, music, volumes, choices }: { startId?: string; shared?: boolean; captions?: Record<string, string>; extras?: React.ReactNode; overlay?: React.ReactNode; onEnd?: () => void; onLetter?: () => void; choices?: Choices; volumes?: Partial<Volumes>; music?: { names: string[]; current: number; on: boolean; volume: number; setVolume: (v: number) => void; set: (on: boolean, i?: number) => void } }) {
   const [tab, setTab] = useState<"video" | "music">("video");
   const { items, loading } = useMedia();
   const [id, setId] = useState(startId);
@@ -37,7 +38,11 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
     if (shuffle) for (let k = ids.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [ids[k], ids[j]] = [ids[j], ids[k]]; }
     return ids;
   }, [items, shuffle]);
-  const m = items.find(x => x.id === id) ?? items.find(x => x.id === order[0]);
+  const own = useChoices(), list = choices ?? own;
+  const allIds = items.map(x => x.id), sorted = list.sort(allIds);
+  // "order" is the shuffled or plain order; a plain one follows the arrangement, and unticked items are skipped.
+  const queue = (shuffle ? order : sorted).filter(k => list.has(k));
+  const m = items.find(x => x.id === id) ?? items.find(x => x.id === (queue[0] ?? order[0]));
   // Each file keeps its own settings; a file without any starts at the defaults.
   const prefs = (m && readPrefs(m.id)) || START;
   const { mode, all, speed } = prefs;
@@ -51,16 +56,21 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
   const go = (d: number) => {
     if (!m) return;
     setTime(0); setLength(0);
-    setId(order[(order.indexOf(m.id) + d + order.length) % order.length]);
+    const all = shuffle ? order : sorted;
+    for (let step = 1; step <= all.length; step++) {
+      const next = all[(all.indexOf(m.id) + d * step + all.length * step) % all.length];
+      if (list.has(next)) return setId(next);
+    }
   };
   const ended = () => {
     if (!m) return;
     if (repeat === "one") { if (video.current) { video.current.currentTime = 0; video.current.play(); } return; }
-    if (order.indexOf(m.id) === order.length - 1) {
-      onEnd?.(); // the letter opens at the end of every pass; repeat all keeps playing behind it
+    const all = shuffle ? order : sorted;
+    if (!all.slice(all.indexOf(m.id) + 1).some(k => list.has(k))) {
+      if (list.has("letter")) onEnd?.(); // the letter opens at the end of every pass; repeat all keeps playing behind it
       if (repeat === "off") { setPlaying(false); return; }
     }
-    if (order.length === 1) { video.current?.play(); return; }
+    if (queue.length === 0 || (queue.length === 1 && queue[0] === m.id)) { video.current?.play(); return; }
     go(1);
   };
   const toggle = () => {
@@ -119,11 +129,22 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
           </div>
   );
   const songOn = !!music?.on;
-  const videoList = <ul className="max-h-72 overflow-y-auto p-2">{items.map(x => <li key={x.id}><button aria-current={x.id === m.id} className={`flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-blush ${x.id === m.id ? "bg-blush font-extrabold text-berry" : ""}`} onClick={() => pick(x.id)}><Thumb m={x} className="h-10 w-16 shrink-0 rounded-md" /><span className="min-w-0 truncate">{x.name}</span></button></li>)}{onLetter && <li><button className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-blush" onClick={() => { setSheet(null); onLetter(); }}><span aria-hidden className="grid h-10 w-16 shrink-0 place-items-center rounded-md bg-blush text-xl">💌</span><span className="min-w-0 truncate">A letter for you</span></button></li>}</ul>;
+  const row = (keys: string[], k: string, name: string, body: React.ReactNode) => <li key={k} className="flex items-center gap-1">
+    <input type="checkbox" className="h-5 w-5 shrink-0" aria-label={`Play ${name}`} checked={list.has(k)} onChange={() => list.toggle(k)} />
+    {body}
+    {keys.length > 1 && <span className="flex shrink-0 flex-col text-xs text-berry">
+      <button className="h-6 w-7" aria-label={`Move ${name} up`} onClick={() => list.move(keys, k, -1)}>▲</button>
+      <button className="h-6 w-7" aria-label={`Move ${name} down`} onClick={() => list.move(keys, k, 1)}>▼</button></span>}
+  </li>;
+  const videoList = <ul className="max-h-72 overflow-y-auto p-2">{sorted.map(k => { const x = items.find(i => i.id === k)!; return row(allIds, k, x.name,
+    <button aria-current={x.id === m.id} className={`flex min-w-0 grow items-center gap-2 rounded-xl p-2 text-left hover:bg-blush ${x.id === m.id ? "bg-blush font-extrabold text-berry" : ""}`} onClick={() => pick(x.id)}><Thumb m={x} className="h-10 w-16 shrink-0 rounded-md" /><span className="min-w-0 truncate">{x.name}</span></button>); })}
+    {onLetter && row(["letter"], "letter", "the letter", <button className="flex min-w-0 grow items-center gap-2 rounded-xl p-2 text-left hover:bg-blush" onClick={() => { setSheet(null); onLetter(); }}><span aria-hidden className="grid h-10 w-16 shrink-0 place-items-center rounded-md bg-blush text-xl">💌</span><span className="min-w-0 truncate">A letter for you</span></button>)}</ul>;
+  const songKeys = music?.names.map((_, i) => `song:${i}`) ?? [];
   const playlist = !music ? videoList : <>
     <div role="tablist" className="grid grid-cols-2 gap-2 p-2 pb-0">{(["video", "music"] as const).map(t => <button key={t} role="tab" className="btn" aria-selected={tab === t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t === "video" ? "Video" : "Music"}</button>)}</div>
-    {tab === "video" ? videoList : <ul className="max-h-72 overflow-y-auto p-2">{music.names.map((name, i) => { const now = songOn && i === music.current; return <li key={i}><button className={`flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-blush ${now ? "bg-blush font-extrabold text-berry" : ""}`} onClick={() => { if (now) return music.set(false); music.set(true, i); }}>
-      <span aria-hidden className="grid h-10 w-16 shrink-0 place-items-center rounded-md bg-blush text-xl">♫</span><span className="min-w-0 grow truncate">{name}</span><span className="text-sm">{now ? "Pause" : "Play"}</span></button></li>; })}</ul>}
+    {tab === "video" ? videoList : <ul className="max-h-72 overflow-y-auto p-2">{list.sort(songKeys).map(k => { const i = +k.slice(5), now = songOn && i === music.current; return row(songKeys, k, music.names[i],
+      <button className={`flex min-w-0 grow items-center gap-2 rounded-xl p-2 text-left hover:bg-blush ${now ? "bg-blush font-extrabold text-berry" : ""}`} onClick={() => { if (now) return music.set(false); if (!list.has(k)) list.toggle(k); music.set(true, i); }}>
+      <span aria-hidden>♫</span><span className="min-w-0 grow truncate">{music.names[i]}</span><span className="text-sm">{now ? "Pause" : "Play"}</span></button>); })}</ul>}
   </>;
   const controls = <>
             <div className="grid grid-cols-2 gap-2">
@@ -193,7 +214,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
       </div>}
       {sheet && sheet !== "tune" && <div className={`fixed inset-0 z-[60] flex items-end justify-center bg-ink/40 p-2 ${big ? "" : "md:hidden"}`} onClick={() => setSheet(null)}>
         <div role="dialog" aria-label={sheet === "list" ? "Playlist" : "Settings"} className="window flex max-h-[70dvh] w-full max-w-md flex-col" onClick={e => e.stopPropagation()}>
-          <h2 className="titlebar">{sheet === "list" ? `Playlist ${items.indexOf(m) + 1} / ${items.length}` : "Settings"}<button className="btn" aria-label="Close" onClick={() => setSheet(null)}>✕</button></h2>
+          <h2 className="titlebar">{sheet === "list" ? `Playlist ${sorted.indexOf(m.id) + 1} / ${items.length}` : "Settings"}<button className="btn" aria-label="Close" onClick={() => setSheet(null)}>✕</button></h2>
           <div className="min-h-0 overflow-y-auto">
             {sheet === "list" ? playlist : <div className="grid gap-2 p-3 text-sm font-bold">
               {controls}
@@ -209,7 +230,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
           {styles}
           <p className="px-3 pb-3 text-sm">{noGl ? "Effects are unavailable in this browser, so the original is shown. Reload to retry." : "Your original file is not changed."}</p>
         </div>
-        <details ref={listBox} className="window min-w-0 max-md:hidden"><summary className="titlebar cursor-pointer">Playlist <span>{items.indexOf(m) + 1} / {items.length}</span></summary>
+        <details ref={listBox} className="window min-w-0 max-md:hidden"><summary className="titlebar cursor-pointer">Playlist <span>{sorted.indexOf(m.id) + 1} / {items.length}</span></summary>
           {playlist}
         </details>
         {!shared && <details ref={settingsBox} className="window max-md:hidden"><summary className="titlebar cursor-pointer">Player Settings</summary>

@@ -92,7 +92,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--color-berry)}
   .gb-label em{display:inline;font-size:2.1cqw}.gb-label .gb-color{display:none}
   .gb-pad{position:absolute;inset:0;pointer-events:none}
   .gb-pad button,.gb-extra{pointer-events:auto}
-  .gb-pad button{cursor:pointer}.gb-pad button:active{filter:brightness(.85);translate:0 .3cqw}
+  .gb-pad button{cursor:pointer}.gb-pad button:active{filter:brightness(.85);transform:translateY(.3cqw)}
   .gb-dpad{position:absolute;left:12.4%;top:43%;translate:-50% -50%;display:grid;grid-template:repeat(3,4.3cqw)/repeat(3,4.3cqw);background:linear-gradient(#e9e5f0,#e9e5f0) center/4.3cqw 4.3cqw no-repeat;filter:drop-shadow(0 .5cqw 0 #72517f)}
   .gb-dpad button{background:#e9e5f0;border:.3cqw solid #72517f;color:#a99cbc;font-size:1.5cqw}
   .gb-up{grid-area:1/2;border-bottom:0!important}.gb-left{grid-area:2/1;border-right:0!important}.gb-right{grid-area:2/3;border-left:0!important}.gb-down{grid-area:3/2;border-top:0!important}

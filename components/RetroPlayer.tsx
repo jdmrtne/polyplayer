@@ -211,7 +211,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
           <div className="gbx gb-hud">
             {isVideo && <input aria-label="Seek" type="range" min={0} max={length || 0} step={0.1} value={time} onChange={e => seek(+e.target.value)} />}
             <div><span className="grow">{isVideo ? `${clock(time)} / ${clock(length || 0)}` : "PHOTO"}</span>
-              <button aria-label={`Send hearts. Volume ${muted ? 0 : Math.round(volume * 100)}%`} onClick={burst}><span aria-hidden className="flex items-end gap-0.5">{[1, 2, 3, 4, 5].map(n => <span key={n} className={`w-1 ${!muted && volume >= n / 5 - 0.01 ? "bg-[#f48fc4]" : "bg-white/25"}`} style={{ height: 3 + n * 2 }} />)}</span></button></div>
+              <button aria-label={`Send hearts. Volume ${muted ? 0 : Math.round(volume * 100)}%`} onClick={burst}><svg aria-hidden width="18" height="18" viewBox="0 0 8 8" fill="currentColor" shapeRendering="crispEdges"><path d="M0 3h2V2h1V1h1v6H3V6H2V5H0zM5 3h1v2H5zM6 2h1v4H6z" /></svg><span aria-hidden className="flex items-end gap-0.5">{[1, 2, 3, 4, 5].map(n => <span key={n} className={`w-1 ${!muted && volume >= n / 5 - 0.01 ? "bg-[#f48fc4]" : "bg-white/25"}`} style={{ height: 3 + n * 2 }} />)}</span></button></div>
             {captions?.[m.id] && <p className="max-h-10 overflow-y-auto text-center">{captions[m.id]}</p>}
           </div>
           <div aria-hidden className="gbx gb-label"><span>GAME BOY</span><em>ADVANCE</em><span className="gb-color">{Array.from("COLOR", (c, i) => <b key={i}>{c}</b>)}</span></div>

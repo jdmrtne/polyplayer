@@ -56,14 +56,12 @@ export const Advance = () => (
 
 // The translucent Color casing for upright phones. It stretches with the console.
 const CASE = "M60 30H140V18H260V10H740V18H860V30H920V48H950V80H965V520H975V900H965V1300H950V1390H920V1425H860V1445H700V1455H300V1445H140V1425H80V1390H50V1300H35V900H25V520H35V80H50V48H60Z";
+const OUTLINE = "M1 0h2v1h1v1h1V1h1V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1zM1 1v3h1v1h1v1h1v1h1V6h1V5h1V4h1V1H6v1H5v1H4V2H3V1z";
 export const ColorCase = () => (
   <svg aria-hidden className="gbc-shell" viewBox="0 0 1000 1470" preserveAspectRatio="none" shapeRendering="crispEdges">
-    <path d={CASE} fill="#ec72bc" stroke="#8a3a7e" strokeWidth="12" />
-    <path d={CASE} fill="none" stroke="#ffb8e0" strokeWidth="16" transform="translate(30 30) scale(.94 .958)" />
-    <g fill="#b9438f" opacity=".3">
-      <path d="M400 800h330v22H400zM90 560h20v230H90zM890 620h20v200h-20zM120 1180h240v18H120zM420 1230h120v26H420zM560 790h90v40h-90zM820 560h60v70h-60z" />
-      {[[425, 815], [545, 935], [160, 1130], [150, 1235], [480, 1005], [860, 1070], [100, 500], [900, 500]].map(([x, y]) => <circle key={`${x}.${y}`} cx={x} cy={y} r="17" fill="none" stroke="#b9438f" strokeWidth="11" />)}
-    </g>
-    <path d="M70 120h40v330H70zM890 900h35v260h-35z" fill="#fff" opacity=".18" />
+    <path d={CASE} fill="#fb8fd2" stroke="#9b45a8" strokeWidth="11" />
+    <path d={CASE} fill="none" stroke="#ffc2e8" strokeWidth="14" transform="translate(28 28) scale(.944 .962)" />
+    {[[500, 38, 7], [38, 900, 5], [945, 905, 4], [770, 935, 4.5], [500, 985, 5], [455, 1070, 4], [75, 1150, 5], [240, 1185, 3], [130, 900, 2.5], [930, 95, 2.5]].map(([x, y, k]) =>
+      <path key={`${x}.${y}`} d={OUTLINE} transform={`translate(${x} ${y}) scale(${k})`} fill="#e055b4" fillRule="evenodd" />)}
   </svg>
 );

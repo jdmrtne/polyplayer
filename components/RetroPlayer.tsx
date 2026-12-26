@@ -9,7 +9,7 @@ import { DEFAULTS, Settings } from "@/lib/gl/engine";
 import { Prefs, START, readPrefs, writePrefs } from "@/lib/prefs";
 import { applyVolume, useVolumes, Volumes } from "@/lib/volume";
 import { Choices, useChoices } from "@/lib/playlist";
-import { Bits, Pad } from "@/components/GameBoy";
+import { Advance, Bits, Pad } from "@/components/GameBoy";
 import { savePrefs } from "@/lib/prefs-sync";
 
 const SLIDERS = [["resolution", "Resolution", 80, 480, 8], ["pixel", "Pixel intensity", 1, 4, 0.25], ["color", "Color intensity", 0, 2, 0.05], ["brightness", "Brightness", -0.4, 0.4, 0.05], ["contrast", "Contrast", 0.5, 2, 0.05], ["dithering", "Dithering", 0, 1, 0.1]] as const;
@@ -184,9 +184,10 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
             </>}
   </>;
   return (
-    <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_18rem]">
+    <div className="gb-grid grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_18rem]">
       <div ref={stage} className={`gb-stage ${big ? "fixed inset-0 z-50 bg-shell p-2" : "min-w-0"}`} style={{ "--gb-off": shared || big ? "1.5rem" : "5.4rem" } as React.CSSProperties}>
       <section className={`gb-shell ${big ? "gb-big" : ""} ${sheet === "tune" ? "gb-tune" : ""} window relative flex min-w-0 flex-col ${sheet === "tune" ? (big ? "h-[58dvh]" : "max-md:h-[calc(58dvh-5.4rem)] md:block") : big ? "h-full !overflow-y-auto" : `md:block ${shared ? "max-md:h-[calc(100dvh-1.5rem)]" : "max-md:h-[calc(100dvh-5.4rem)]"}`}`}>
+        <Advance />
         <div className="gbx gb-brand"><span>▶ POLYPLAYER</span><i /></div>
         <div className="gb-off titlebar"><h1 className="min-w-0 grow truncate">♡ Now playing: {m.name}</h1><button className={`btn ${big ? "" : "md:hidden"}`} aria-label="Playlist" title="Playlist" onClick={() => setSheet("list")}><svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h13M3 12h8M3 18h8" /><path d="M15 12.5v7l6-3.500z" fill="currentColor" /></svg></button><button className="btn" aria-label={big ? "Exit full screen" : "Fullscreen"} title="Fullscreen (F)" onClick={full}>{big ? "✕" : <Icon name="full" />}</button></div>
         <div className={`gb-bezel flex min-h-0 grow flex-col p-3 ${big ? "pb-10" : "max-md:pb-10 md:block"}`}>
@@ -211,7 +212,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
               <button aria-label="Volume settings" onClick={() => setSheet("settings")}><span aria-hidden className="flex items-end gap-0.5">{[1, 2, 3, 4, 5].map(n => <span key={n} className={`w-1 ${!muted && volume >= n / 5 - 0.01 ? "bg-[#f48fc4]" : "bg-white/25"}`} style={{ height: 3 + n * 2 }} />)}</span></button></div>
             {captions?.[m.id] && <p className="max-h-10 overflow-y-auto text-center">{captions[m.id]}</p>}
           </div>
-          <div aria-hidden className="gbx gb-label"><span>GAME BOY</span><span>{Array.from("COLOR", (c, i) => <b key={i}>{c}</b>)}</span></div>
+          <div aria-hidden className="gbx gb-label"><span>GAME BOY</span><em>ADVANCE</em><span className="gb-color">{Array.from("COLOR", (c, i) => <b key={i}>{c}</b>)}</span></div>
           <div className={`gb-off ${sheet === "tune" ? (big ? "hidden" : "max-md:hidden") : "contents"}`}>
           {captions?.[m.id] && <p className="mt-2 max-h-20 shrink-0 overflow-y-auto text-center font-bold">{captions[m.id]}</p>}
           {isVideo && <div className="mt-2 flex items-center gap-2 text-sm font-bold">
@@ -227,7 +228,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
             <button className={`absolute right-0 grid h-11 w-11 place-items-center text-berry ${big ? "" : "md:hidden"}`} aria-label="Settings" title="Settings" onClick={() => setSheet("settings")}><svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2.5" /><circle cx="12" cy="12" r="2.5" /><circle cx="12" cy="19" r="2.5" /></svg></button>
           </div>
           </div>
-          {!big && <div className="mx-auto mt-2 hidden w-full max-w-3xl items-center justify-center gap-3 text-sm font-bold md:flex md:flex-wrap">{controls}</div>}
+          {!big && <div className="gb-off mx-auto mt-2 hidden w-full max-w-3xl items-center justify-center gap-3 text-sm font-bold md:flex md:flex-wrap">{controls}</div>}
         </div>
         <Pad playing={playing} prev={() => go(-1)} next={() => go(1)} toggle={toggle} select={() => setSheet("list")}
           louder={() => { setMuted(false); setVolume(Math.min(1, volume + 0.1)); }} softer={() => setVolume(Math.max(0, volume - 0.1))}
@@ -261,7 +262,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
         </div>
       </div>}
       </div>
-      <aside className="space-y-4 md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto">
+      <aside className="gb-off space-y-4 md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto">
         <div className="window max-md:hidden"><h2 className="titlebar">Choose your style</h2>
           {styles}
           <p className="px-3 pb-3 text-sm">{noGl ? "Effects are unavailable in this browser, so the original is shown. Reload to retry." : "Your original file is not changed."}</p>

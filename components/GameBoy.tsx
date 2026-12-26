@@ -1,3 +1,5 @@
+import { burst } from "@/lib/hearts";
+
 // Presentational Game Boy parts for phones. Every button calls a handler the player already has.
 const ICONS = {
   list: ["##.#####", "........", "##.#####", "........", "##.#####"],
@@ -12,7 +14,7 @@ export const Bits = ({ art, size = 20 }: { art: keyof typeof ICONS; size?: numbe
 );
 
 type Act = () => void;
-export function Pad(p: { playing: boolean; prev: Act; next: Act; louder: Act; softer: Act; toggle: Act; stop: Act; select: Act; children?: React.ReactNode }) {
+export function Pad(p: { playing: boolean; prev: Act; next: Act; louder: Act; softer: Act; toggle: Act; stop: Act; children?: React.ReactNode }) {
   const arrows = [["up", "▲", "Volume up", p.louder], ["left", "◀", "Previous", p.prev], ["right", "▶", "Next", p.next], ["down", "▼", "Volume down", p.softer]] as const;
   return (
     <div className="gbx gb-pad">
@@ -23,8 +25,8 @@ export function Pad(p: { playing: boolean; prev: Act; next: Act; louder: Act; so
       </div>
       <div className="gb-extra">{p.children}</div>
       <div className="gb-pills">
-        <button onClick={p.select}><i />Select</button>
-        <button onClick={p.toggle}><i />Start</button>
+        <button onClick={burst}><i />Select</button>
+        <button onClick={burst}><i />Start</button>
       </div>
       <div aria-hidden className="gb-speaker" />
     </div>

@@ -61,7 +61,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--color-berry)}
   .gb-nav button+button{border-left:3px solid #a99be8}
   .gb-nav button[aria-pressed=true]{background:#6d4a98;color:#fff}
   .gb-shell.gb-tune.window{height:calc(58dvh - var(--gb-off));min-height:0}
-  .gb-tune .gb-pad,.gb-tune .gb-nav,.gb-tune .gb-label,.gb-big .gb-pad,.gb-big .gb-label{display:none}
+  .gb-tune .gb-pad,.gb-tune .gb-nav,.gb-tune .gb-label{display:none}
 }
 .gb-hud{flex-direction:column;background:#272334;color:#fff;padding:.25rem .5rem;font-size:.65rem;gap:.15rem}
 .gb-hud>div{display:flex;align-items:center;gap:.5rem;min-width:0}
@@ -108,9 +108,6 @@ input[type=range],input[type=checkbox]{accent-color:var(--color-berry)}
   .gb-nav button{flex:1;display:grid;justify-items:center;gap:.2rem;padding:.4rem;font-size:.7rem;cursor:pointer}
   .gb-nav button[aria-pressed=true]{background:#72517f;color:#fff}
   .gb-sheet.window[role=dialog]{inset:auto 1rem 1rem auto;width:22rem;height:75dvh}
-  .gb-shell.gb-big.window{width:100%;height:calc(100dvh - 5rem);aspect-ratio:auto;display:flex;flex-direction:column;margin:0}
-  .gb-big .gba-shell,.gb-big .gb-pad,.gb-big .gb-label,.gb-big .gb-brand{display:none}
-  .gb-shell.gb-big .gb-bezel{position:static;width:100%;height:auto;flex:1}
 }
 
 /* Phones on their side: the same Advance, given the whole screen. */
@@ -121,5 +118,20 @@ input[type=range],input[type=checkbox]{accent-color:var(--color-berry)}
   .gb-nav{top:calc(100% + .35rem)}
   .gb-nav button{display:flex;justify-content:center;align-items:center;min-height:2.4rem;padding:.2rem}
   .gb-sheet.window[role=dialog]{height:92dvh;width:17rem;right:.5rem;bottom:.5rem}
-  .gb-shell.gb-big.window{width:100%;height:calc(100dvh - 4rem)}
+}
+
+/* Fullscreen: the whole console, as large as it fits, on its background. */
+.gb-stage.gb-full{display:flex;align-items:center;justify-content:center;overflow:hidden;padding:max(.5rem,env(safe-area-inset-top)) max(.5rem,env(safe-area-inset-right)) max(.5rem,env(safe-area-inset-bottom)) max(.5rem,env(safe-area-inset-left));background:conic-gradient(#c9a4f0 25%,#d3b4f5 0 50%,#c9a4f0 0 75%,#d3b4f5 0) 0 0/36px 36px}
+@media (max-width:767px) and (orientation:portrait), (max-width:767px) and (min-height:501px), (max-width:767px) and (pointer:fine){
+  .gb-full .gb-shell.window{width:100%;max-width:62dvh;height:100%;max-height:185vw;min-height:0}
+}
+@media (min-width:768px) and (min-height:501px), (min-width:768px) and (pointer:fine), (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+  .gb-full .gb-shell.window{flex:none;width:min(100%,(100dvh - 6rem)*1.9);height:auto;margin:0 auto 4rem}
+}
+@media (orientation:landscape) and (max-height:500px) and (pointer:coarse){
+  .gb-full .gb-shell.window{width:min(100%,(100dvh - 4.5rem)*1.9);margin-bottom:3rem}
+}
+/* keep the screen above the settings panel while adjusting in fullscreen */
+@media (max-width:767px) and (orientation:portrait){
+  .gb-full .gb-shell.gb-tune.window{height:56dvh;align-self:flex-start}
 }

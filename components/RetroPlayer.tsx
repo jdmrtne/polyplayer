@@ -11,13 +11,14 @@ import { applyVolume, useVolumes, Volumes } from "@/lib/volume";
 import { Choices, useChoices } from "@/lib/playlist";
 import { Advance, Bits, ColorCase, Pad, RefCase } from "@/components/GameBoy";
 import { burst } from "@/lib/hearts";
+import { Music, MusicPanel, useOwnSongs } from "@/components/Music";
 import { savePrefs } from "@/lib/prefs-sync";
 
 const SLIDERS = [["resolution", "Resolution", 80, 480, 8], ["pixel", "Pixel intensity", 1, 4, 0.25], ["color", "Color intensity", 0, 2, 0.05], ["brightness", "Brightness", -0.4, 0.4, 0.05], ["contrast", "Contrast", 0.5, 2, 0.05], ["dithering", "Dithering", 0, 1, 0.1]] as const;
 const REPEAT = ["off", "all", "one"] as const;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd, onLetter, music, volumes, choices }: { startId?: string; shared?: boolean; captions?: Record<string, string>; extras?: React.ReactNode; overlay?: React.ReactNode; onEnd?: () => void; onLetter?: () => void; choices?: Choices; volumes?: Partial<Volumes>; music?: { names: string[]; current: number; on: boolean; volume: number; setVolume: (v: number) => void; set: (on: boolean, i?: number) => void } }) {
+export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd, onLetter, music: given, volumes, choices }: { startId?: string; shared?: boolean; captions?: Record<string, string>; extras?: React.ReactNode; overlay?: React.ReactNode; onEnd?: () => void; onLetter?: () => void; choices?: Choices; volumes?: Partial<Volumes>; music?: Music }) {
   const [tab, setTab] = useState<"video" | "music">("video");
   const { items, loading } = useMedia();
   const [id, setId] = useState(startId);
@@ -27,7 +28,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
   const own = useChoices(!shared), list = choices ?? own;
   const { shuffle, repeat } = list;
   const setShuffle = (shuffle: boolean) => list.update({ shuffle }), setRepeat = (repeat: (typeof REPEAT)[number]) => list.update({ repeat });
-  const [noGl, setNoGl] = useState(false), [muted, setMuted] = useState(!!music || list.muted) /* with a song, videos start muted */;
+  const [noGl, setNoGl] = useState(false), [muted, setMuted] = useState(!!given || list.muted) /* with a song, videos start muted */;
   useEffect(() => { if (list.muted) setMuted(true); }, [list.muted]); // the saved mute arrives after loading
   const image = useRef<HTMLImageElement>(null);
   const stage = useRef<HTMLDivElement>(null), video = useRef<HTMLVideoElement>(null);
@@ -53,6 +54,8 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
   const prefs = (m && readPrefs(m.id)) || START;
   const { mode, all, speed } = prefs;
   const [vols, setVols] = useVolumes(volumes, !shared);
+  const own_ = useOwnSongs(!shared, list, vols.music, v => setVols({ music: v }));
+  const music = given ?? (shared ? undefined : own_.music);
   const volume = vols.video, musicVolume = music ? music.volume : vols.music;
   const save = (patch: Partial<Prefs>) => { if (m) { const next = { ...prefs, ...patch }; writePrefs(m.id, next); if (!shared) savePrefs(m.id, next); } setSaves(n => n + 1); };
   const setMode = (mode: Mode) => save({ mode }), setSpeed = (speed: number) => save({ speed }), setVolume = (video: number) => setVols({ video });
@@ -97,12 +100,16 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
     document.addEventListener("fullscreenchange", sync);
     return () => document.removeEventListener("fullscreenchange", sync);
   }, []);
+  // In your own player, starting a song mutes the video so they don't talk over each other.
+  useEffect(() => { if (!shared && music?.on) setMuted(true); }, [shared, music?.on]);
+  const endedRef = useRef(ended);
+  endedRef.current = ended;
   // Photos advance as a slideshow while playing.
   useEffect(() => {
     if (!playing || m?.type !== "photo") return;
-    const t = setTimeout(ended, 5000);
+    const t = setTimeout(() => endedRef.current(), 5000 / speed);
     return () => clearTimeout(t);
-  });
+  }, [playing, m?.id, m?.type, speed]);
   useEffect(() => { if (video.current) { applyVolume(video.current, volume); video.current.playbackRate = speed; if (video.current.readyState) setLength(video.current.duration); } }, [volume, speed, m?.id]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -135,6 +142,10 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
           </div>
   );
   const songOn = !!music?.on;
+  const speedForAll = () => {
+    for (const x of items) if (x.type === "photo") { const next = { ...(readPrefs(x.id) || START), speed }; writePrefs(x.id, next); savePrefs(x.id, next); }
+    setSaves(n => n + 1);
+  };
   // Drag by the handle. Pointer events work for both mouse and touch.
   placing.current = list.place;
   const drag = (e: React.PointerEvent, keys: string[], k: string) => {
@@ -162,9 +173,10 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
   const songKeys = music?.names.map((_, i) => `song:${i}`) ?? [];
   const playlist = !music ? videoList : <>
     <div role="tablist" className="grid grid-cols-2 gap-2 p-2 pb-0">{(["video", "music"] as const).map(t => <button key={t} role="tab" className="btn" aria-selected={tab === t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t === "video" ? "Video" : "Music"}</button>)}</div>
-    {tab === "video" ? videoList : <ul className="max-h-72 overflow-y-auto p-2">{list.sort(songKeys).map(k => { const i = +k.slice(5), now = songOn && i === music.current; return row(songKeys, k, music.names[i],
+    {tab === "video" ? videoList : !music.names.length ? <p className="p-3 text-center text-sm font-bold">No songs yet. <a className="underline" href="/gift">Add songs</a></p>
+    : <><MusicPanel music={music} list={list} /><ul className="max-h-48 overflow-y-auto p-2">{list.sort(songKeys).map(k => { const i = +k.slice(5), now = songOn && i === music.current; return row(songKeys, k, music.names[i],
       <button className={`flex min-w-0 grow items-center gap-2 rounded-xl p-2 text-left hover:bg-blush ${now ? "bg-blush font-extrabold text-berry" : ""}`} onClick={() => { if (now) return music.set(false); if (!list.has(k)) list.toggle(k); music.set(true, i); }}>
-      <span aria-hidden>♫</span><span className="min-w-0 grow truncate">{music.names[i]}</span><span className="text-sm">{now ? "Pause" : "Play"}</span></button>); })}</ul>}
+      <span aria-hidden>♫</span><span className="min-w-0 grow truncate">{music.names[i]}</span><span className="text-sm">{now ? "Pause" : "Play"}</span></button>); })}</ul></>}
   </>;
   const controls = <>
             <div className="grid grid-cols-2 gap-2">
@@ -180,6 +192,10 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
             </>}
             {(music || !shared) && <label className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-2 md:min-w-48 md:flex-1" title="Music volume"><span aria-hidden className="justify-self-center text-xl">♫</span>
               <input aria-label="Music volume" type="range" className="h-8 w-full" min={0} max={1} step={0.05} value={musicVolume} onChange={e => setMusicVolume(+e.target.value)} /></label>}
+            {!isVideo && !shared && <>
+              <label className="flex items-center justify-between gap-2">Time per photo<select className="btn" value={speed} onChange={e => setSpeed(+e.target.value)}>{[2, 3, 5, 8, 10, 15].map(s => <option key={s} value={5 / s}>{s} seconds</option>)}</select></label>
+              <button className="btn" onClick={speedForAll}>Use this time for all photos</button>
+            </>}
             {isVideo && <>
               <label className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-2 md:w-40" title="Speed"><svg aria-hidden className="justify-self-center" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-5" /></svg><select aria-label="Speed" className="btn w-full" value={speed} onChange={e => setSpeed(+e.target.value)}>{[0.5, 1, 1.25, 1.5, 2].map(x => <option key={x} value={x}>{x}x</option>)}</select></label>
             </>}
@@ -242,6 +258,7 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
         })}<button aria-pressed={big} onClick={full}><Bits art="full" />{big ? "Exit" : "Fullscreen"}</button></nav>
       </section>
       {overlay}
+      {!given && own_.element}
       {sheet === "tune" && <div role="dialog" aria-label="Player Settings" className={`gb-sheet ${big ? "gb-big" : ""} window fixed inset-x-1 bottom-1 z-[60] flex h-[41dvh] flex-col`}>
         <h2 className="titlebar !py-1 text-sm">Player Settings<span className="flex gap-2"><button className="btn !min-h-9 text-xs" onClick={() => change(DEFAULTS[mode])}>Reset</button><button className="btn !min-h-9 !min-w-9" aria-label="Close" onClick={() => setSheet(null)}>✕</button></span></h2>
         <div className="min-h-0 overflow-y-auto p-2 text-xs font-bold">

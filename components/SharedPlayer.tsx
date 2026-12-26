@@ -98,7 +98,7 @@ export function SharedPlayer({ items, prefs, gift, volumes, saved }: { saved?: P
             </div>
           </div>
           : started
-          ? <RetroPlayer shared choices={choices} volumes={vols} music={hasSong ? { names: gift.songs.map(s => s.name), current: track, on: !quiet, volume: vols.music, setVolume: music => setVols({ music }), set: (on, i) => { if (i !== undefined) setTrack(i); setQuiet(!on); } } : undefined} captions={gift.on.captions ? gift.captions : undefined} extras={extras} overlay={overlay} onEnd={() => { if (hasLetter && openNow.current !== "letter") show("letter"); }} onLetter={hasLetter ? () => show("letter") : undefined} />
+          ? <RetroPlayer shared choices={choices} volumes={vols} music={hasSong ? { names: gift.songs.map(s => s.name), current: track, on: !quiet, volume: vols.music, setVolume: music => setVols({ music }), audio: song, set: (on, i) => { if (i !== undefined) setTrack(i); setQuiet(!on); } } : undefined} captions={gift.on.captions ? gift.captions : undefined} extras={extras} overlay={overlay} onEnd={() => { if (hasLetter && openNow.current !== "letter") show("letter"); }} onLetter={hasLetter ? () => show("letter") : undefined} />
           : <StartScreen name={gift.name} days={days} photo={gift.photo || items.find(i => i.type === "photo" && i.url)?.url} onStart={() => { begin(); setStarted(true); }} />}
       </div>
     </Ctx.Provider>

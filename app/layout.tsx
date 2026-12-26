@@ -5,7 +5,7 @@ import { MediaProvider } from "@/components/MediaStore";
 import { NavMenu } from "@/components/NavMenu";
 import { Pwa } from "@/components/Pwa";
 
-export const metadata = { title: "POLYPLAYER", manifest: "/manifest.webmanifest", icons: { apple: "/pwa/apple.png" }, appleWebApp: { capable: true, title: "POLYPLAYER" } };
+export const metadata = { title: "POLYPLAYER", manifest: "/manifest.webmanifest", icons: { icon: "/pwa/icon-192.png", apple: "/pwa/apple.png" }, appleWebApp: { capable: true, title: "POLYPLAYER" } };
 export const viewport = { themeColor: "#FCE4EC" };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

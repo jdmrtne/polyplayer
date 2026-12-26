@@ -53,3 +53,17 @@ export const Advance = () => (
     <text x="1393" y="230" fill="#5d2f66" fontSize="34" style={{ fontFamily: "var(--font-pixel)" }}>POWER</text>
   </svg>
 );
+
+// The translucent Color casing for upright phones. It stretches with the console.
+const CASE = "M60 30H140V18H260V10H740V18H860V30H920V48H950V80H965V520H975V900H965V1300H950V1390H920V1425H860V1445H700V1455H300V1445H140V1425H80V1390H50V1300H35V900H25V520H35V80H50V48H60Z";
+export const ColorCase = () => (
+  <svg aria-hidden className="gbc-shell" viewBox="0 0 1000 1470" preserveAspectRatio="none" shapeRendering="crispEdges">
+    <path d={CASE} fill="#ec72bc" stroke="#8a3a7e" strokeWidth="12" />
+    <path d={CASE} fill="none" stroke="#ffb8e0" strokeWidth="16" transform="translate(30 30) scale(.94 .958)" />
+    <g fill="#b9438f" opacity=".3">
+      <path d="M400 800h330v22H400zM90 560h20v230H90zM890 620h20v200h-20zM120 1180h240v18H120zM420 1230h120v26H420zM560 790h90v40h-90zM820 560h60v70h-60z" />
+      {[[425, 815], [545, 935], [160, 1130], [150, 1235], [480, 1005], [860, 1070], [100, 500], [900, 500]].map(([x, y]) => <circle key={`${x}.${y}`} cx={x} cy={y} r="17" fill="none" stroke="#b9438f" strokeWidth="11" />)}
+    </g>
+    <path d="M70 120h40v330H70zM890 900h35v260h-35z" fill="#fff" opacity=".18" />
+  </svg>
+);

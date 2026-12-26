@@ -9,7 +9,7 @@ import { DEFAULTS, Settings } from "@/lib/gl/engine";
 import { Prefs, START, readPrefs, writePrefs } from "@/lib/prefs";
 import { applyVolume, useVolumes, Volumes } from "@/lib/volume";
 import { Choices, useChoices } from "@/lib/playlist";
-import { Advance, Bits, Pad } from "@/components/GameBoy";
+import { Advance, Bits, ColorCase, Pad } from "@/components/GameBoy";
 import { burst } from "@/lib/hearts";
 import { savePrefs } from "@/lib/prefs-sync";
 
@@ -189,7 +189,8 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
       <div ref={stage} className={`gb-stage ${big ? "gb-full fixed inset-0 z-50" : "min-w-0"}`} style={{ "--gb-off": shared || big ? "1.5rem" : "5.4rem" } as React.CSSProperties}>
       <section className={`gb-shell ${sheet === "tune" ? "gb-tune" : ""} window relative flex min-w-0 flex-col ${sheet === "tune" ? "max-md:h-[calc(58dvh-5.4rem)] md:block" : `md:block ${shared ? "max-md:h-[calc(100dvh-1.5rem)]" : "max-md:h-[calc(100dvh-5.4rem)]"}`}`}>
         <Advance />
-        <div className="gbx gb-brand"><span>▶ POLYPLAYER</span><i /></div>
+        <ColorCase />
+        <div className="gbx gb-brand"><span>POLYPLAYER</span><i /><b aria-hidden className="gb-win" /></div>
         <div className="gb-off titlebar"><h1 className="min-w-0 grow truncate">♡ Now playing: {m.name}</h1><button className={`btn ${big ? "" : "md:hidden"}`} aria-label="Playlist" title="Playlist" onClick={() => setSheet("list")}><svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h13M3 12h8M3 18h8" /><path d="M15 12.5v7l6-3.500z" fill="currentColor" /></svg></button><button className="btn" aria-label={big ? "Exit full screen" : "Fullscreen"} title="Fullscreen (F)" onClick={full}>{big ? "✕" : <Icon name="full" />}</button></div>
         <div className={`gb-bezel flex min-h-0 grow flex-col p-3 ${big ? "pb-10" : "max-md:pb-10 md:block"}`}>
           <div className="gbx gb-hud"><div><span>{playing ? "▶ PLAY" : "❚❚ PAUSE"}</span><span className="min-w-0 grow truncate">{m.name}</span><button aria-label="Send hearts" onClick={burst}><Bits art="full" size={16} /></button></div></div>

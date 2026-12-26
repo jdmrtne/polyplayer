@@ -175,3 +175,34 @@ main :is(.rounded-md,.rounded-xl,.rounded-2xl),[role=dialog] :is(.rounded-md,.ro
 .start-btn:active{box-shadow:0 -4px var(--px-line),0 4px var(--px-line),-4px 0 var(--px-line),4px 0 var(--px-line)}
 @layer components{.btn{margin:3px}} /* layered, so spacing utilities like mx-6 still win */
 .fixed.bg-blush{background:conic-gradient(#c9a4f0 25%,#d3b4f5 0 50%,#c9a4f0 0 75%,#d3b4f5 0) 0 0/36px 36px}
+
+/* Upright phones: translucent hot-pink Game Boy Color, after the reference picture */
+.gbc-shell,.gb-win{display:none}
+@media (max-width:767px) and (orientation:portrait), (max-width:767px) and (min-height:501px), (max-width:767px) and (pointer:fine){
+  body:has(.gb-shell){background:conic-gradient(#c9a4f0 25%,#d3b4f5 0 50%,#c9a4f0 0 75%,#d3b4f5 0) 0 0/28px 28px fixed}
+  .gb-shell.window{position:relative;isolation:isolate;background:none;box-shadow:none;color:#4a1f55;padding:.3rem .5rem .6rem}
+  .gbc-shell{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+  .gb-brand{justify-content:flex-start;gap:.5rem;padding:.55rem 1rem .45rem;font-size:1rem}
+  .gb-brand::before{content:"";width:1.3rem;height:.9rem;background:conic-gradient(#4a1f55 25%,#0000 0 50%,#4a1f55 0 75%,#0000 0) 0 0/.44rem .6rem}
+  .gb-brand i{display:none}
+  .gb-win{display:block;margin-left:auto;width:4.2rem;height:.8rem;background:linear-gradient(currentColor,currentColor) 0 50%/.9rem 3px no-repeat,linear-gradient(currentColor,currentColor) 1.6rem 0/.8rem 3px no-repeat,linear-gradient(currentColor,currentColor) 1.6rem 100%/.8rem 3px no-repeat,linear-gradient(currentColor,currentColor) 1.6rem 0/3px 100% no-repeat,linear-gradient(45deg,#0000 42%,currentColor 0 58%,#0000 0) 100% 0/.8rem .8rem no-repeat,linear-gradient(-45deg,#0000 42%,currentColor 0 58%,#0000 0) 100% 0/.8rem .8rem no-repeat}
+  .gb-shell .gb-bezel{margin:0 .45rem;padding:.5rem .55rem 0;background:#211d2c;box-shadow:none;clip-path:polygon(8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 24px),calc(100% - 8px) calc(100% - 24px),calc(100% - 8px) calc(100% - 14px),calc(100% - 22px) calc(100% - 14px),calc(100% - 22px) calc(100% - 6px),75% calc(100% - 6px),75% 100%,25% 100%,25% calc(100% - 6px),22px calc(100% - 6px),22px calc(100% - 14px),8px calc(100% - 14px),8px calc(100% - 24px),0 calc(100% - 24px),0 8px,4px 8px,4px 4px,8px 4px)}
+  .gb-label{color:#e4ddf0;padding:.45rem 0 .7rem;font-weight:700}
+  .gb-pad{padding:.9rem .9rem .4rem}
+  .gb-dpad{grid-template:repeat(3,2.8rem)/repeat(3,2.8rem);background:linear-gradient(#d3c4f3,#d3c4f3) center/2.8rem 2.8rem no-repeat;filter:drop-shadow(0 5px 0 #5d2f7c) drop-shadow(0 0 6px #a93a86)}
+  .gb-dpad button{background:#d3c4f3;border-color:#5d3a8a;color:#8d6fce;box-shadow:inset 3px 3px #ece4fc}
+  .gb-round{width:4rem;height:4rem;background:#d3c4f3;box-shadow:inset 0 0 0 4px #5d3a8a,inset 0 -10px #a68fe0,inset 7px 7px #ece4fc}
+  .gb-pills{justify-content:center;transform:translateX(-1rem);color:#4a1f55;font-size:.75rem}
+  .gb-pills i{width:3.2rem;background:#d3c4f3;box-shadow:0 -3px #5d3a8a,0 3px #5d3a8a,-3px 0 #5d3a8a,3px 0 #5d3a8a,inset 0 -4px #a68fe0}
+  .gb-speaker{right:1rem;bottom:4.7rem;width:3.6rem;height:3rem;transform:skewY(-9deg);background:repeating-linear-gradient(#7d2a72 0 3px,#0000 0 9px)}
+  .gb-nav{margin:0 .7rem .2rem;background:#e6d2f7;color:#4a1f55}
+  .gb-nav button{font-size:.68rem}
+  .gb-stage::after{content:"+";position:fixed;top:18%;left:1px;color:#fff;font:700 1.1rem var(--font-pixel);text-shadow:calc(100vw - 13px) 8vh #fff,0 34vh #fff,calc(100vw - 13px) 46vh #fff,0 68vh #fff,calc(100vw - 13px) 72vh #fff;pointer-events:none}
+}
+@media (max-width:767px) and (orientation:portrait), (max-width:767px) and (min-height:501px), (max-width:767px) and (pointer:fine){
+  .gb-ab .gb-round{clip-path:none;border-radius:50%;border:4px solid #5d3a8a;box-shadow:inset 0 -8px #a68fe0,inset 5px 5px #ece4fc,0 5px #7d2a72;transform:rotate(18deg);margin-top:0}
+  .gb-ab .gb-round:first-child{margin-top:1rem}
+  .gb-ab{transform:none;align-items:flex-start}
+  .gb-ab .gb-round{transform:none}
+  .gb-pills button{text-transform:uppercase;font-weight:700}
+}

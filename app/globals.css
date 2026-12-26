@@ -231,6 +231,8 @@ main :is(.rounded-md,.rounded-xl,.rounded-2xl),[role=dialog] :is(.rounded-md,.ro
   .gb-full .gb-shell.window:not(.gb-tune){height:min(100%,(100vw - 1rem) * 1.72)}
 }
 
+/* The portrait casing and its hearts stay hidden in every other layout. */
+.ref-case{display:none}
 /* Portrait phones: 1:1 with the 941x1672 reference. Extra height goes to the screen. */
 @media (max-width:767px) and (orientation:portrait){
 body:has(.gb-shell)>header,body:has(.gb-shell)>footer{display:none}

@@ -65,3 +65,14 @@ export const ColorCase = () => (
       <path key={`${x}.${y}`} d={OUTLINE} transform={`translate(${x} ${y}) scale(${k})`} fill="#e055b4" fillRule="evenodd" />)}
   </svg>
 );
+
+// Portrait-phone casing. x, y, width are pixels of the 941x1672 reference; "b" hearts are measured from the bottom.
+const HEARTS = [[50,68,40],[434,36,80],[841,60,42],[39,596,48,1],[859,596,48,1],[674,553,42,1],[455,524,54,1],[415,420,44,1],[54,316,50,1]];
+export const RefCase = () => (
+  <div aria-hidden className="ref-case">
+    <i className="ref-edge" /><i className="ref-body" /><i className="ref-tab" />
+    {HEARTS.map(([x, y, w, b]) => <svg key={`${x}.${y}`} viewBox="-.5 -.5 10 9" shapeRendering="crispEdges" style={{ left: `calc(var(--u) * ${x})`, width: `calc(var(--u) * ${w})`, [b ? "bottom" : "top"]: `calc(var(--u) * ${y})` }}>
+      <path d="M1 0h2v1h1v1h1V1h1V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z" fill="#f86cc4" stroke="#b9359f" strokeWidth=".8" />
+    </svg>)}
+  </div>
+);

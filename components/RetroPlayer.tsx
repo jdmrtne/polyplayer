@@ -9,7 +9,7 @@ import { DEFAULTS, Settings } from "@/lib/gl/engine";
 import { Prefs, START, readPrefs, writePrefs } from "@/lib/prefs";
 import { applyVolume, useVolumes, Volumes } from "@/lib/volume";
 import { Choices, useChoices } from "@/lib/playlist";
-import { Advance, Bits, ColorCase, Pad } from "@/components/GameBoy";
+import { Advance, Bits, ColorCase, Pad, RefCase } from "@/components/GameBoy";
 import { burst } from "@/lib/hearts";
 import { savePrefs } from "@/lib/prefs-sync";
 
@@ -190,10 +190,11 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
       <section className={`gb-shell ${sheet === "tune" ? "gb-tune" : ""} window relative flex min-w-0 flex-col ${sheet === "tune" ? "max-md:h-[calc(58dvh-5.4rem)] md:block" : `md:block ${shared ? "max-md:h-[calc(100dvh-1.5rem)]" : "max-md:h-[calc(100dvh-5.4rem)]"}`}`}>
         <Advance />
         <ColorCase />
+        <RefCase />
         <div className="gbx gb-brand"><span>POLYPLAYER</span><i /><b aria-hidden className="gb-win" /></div>
         <div className="gb-off titlebar"><h1 className="min-w-0 grow truncate">♡ Now playing: {m.name}</h1><button className={`btn ${big ? "" : "md:hidden"}`} aria-label="Playlist" title="Playlist" onClick={() => setSheet("list")}><svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h13M3 12h8M3 18h8" /><path d="M15 12.5v7l6-3.500z" fill="currentColor" /></svg></button><button className="btn" aria-label={big ? "Exit full screen" : "Fullscreen"} title="Fullscreen (F)" onClick={full}>{big ? "✕" : <Icon name="full" />}</button></div>
         <div className={`gb-bezel flex min-h-0 grow flex-col p-3 ${big ? "pb-10" : "max-md:pb-10 md:block"}`}>
-          <div className="gbx gb-hud"><div><span>{playing ? "▶ PLAY" : "❚❚ PAUSE"}</span><span className="min-w-0 grow truncate">{m.name}</span><button aria-label="Send hearts" onClick={burst}><Bits art="full" size={16} /></button></div></div>
+          <div className="gbx gb-hud gb-top"><div><span>{playing ? "▶ PLAY" : "❚❚ PAUSE"}</span><span className="min-w-0 grow truncate">{m.name}</span><button aria-label={big ? "Exit full screen" : "Fullscreen"} onClick={full}><Bits art="full" size={16} /></button></div></div>
           <div className={`gb-area flex grow items-center justify-center ${big ? "min-h-[40vh] [container-type:size]" : "min-h-0 max-md:[container-type:size] md:block md:[container-type:inline-size]"}`}>
           <div className={`gb-frame flex flex-col rounded-2xl border-4 border-rose bg-ink p-1 ${big ? "" : "md:mx-auto md:w-fit md:p-2"}`}>
             <div style={{ "--r": ratio } as React.CSSProperties} className={`gb-media relative grid min-h-0 place-items-center overflow-hidden text-white ${big ? "aspect-[var(--r)] w-[min(100cqw_-_16px,(100cqh_-_16px)_*_var(--r))]" : "max-md:aspect-[var(--r)] max-md:w-[min(100cqw_-_16px,(100cqh_-_16px)_*_var(--r))] md:aspect-[var(--r)] md:w-[min(100cqw_-_24px,max(16rem,100dvh_-_26rem)*var(--r))]"}`}>
@@ -208,9 +209,9 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
             </div>
           </div>
           </div>
-          <div className="gbx gb-hud">
-            {isVideo && <input aria-label="Seek" type="range" min={0} max={length || 0} step={0.1} value={time} onChange={e => seek(+e.target.value)} />}
-            <div><span className="grow">{isVideo ? `${clock(time)} / ${clock(length || 0)}` : "PHOTO"}</span>
+          <div className="gbx gb-hud gb-bot">
+            {isVideo && <input style={{ "--p": `${length ? time / length * 100 : 0}%` } as React.CSSProperties} aria-label="Seek" type="range" min={0} max={length || 0} step={0.1} value={time} onChange={e => seek(+e.target.value)} />}
+            <div><span className="grow">{isVideo ? `${clock(time).padStart(5, "0")} / ${clock(length || 0).padStart(5, "0")}` : "PHOTO"}</span>
               <button aria-label={`Send hearts. Volume ${muted ? 0 : Math.round(volume * 100)}%`} onClick={burst}><svg aria-hidden width="18" height="18" viewBox="0 0 8 8" fill="currentColor" shapeRendering="crispEdges"><path d="M0 3h2V2h1V1h1v6H3V6H2V5H0zM5 3h1v2H5zM6 2h1v4H6z" /></svg><span aria-hidden className="flex items-end gap-0.5">{[1, 2, 3, 4, 5].map(n => <span key={n} className={`w-1 ${!muted && volume >= n / 5 - 0.01 ? "bg-[#f48fc4]" : "bg-white/25"}`} style={{ height: 3 + n * 2 }} />)}</span></button></div>
             {captions?.[m.id] && <p className="max-h-10 overflow-y-auto text-center">{captions[m.id]}</p>}
           </div>

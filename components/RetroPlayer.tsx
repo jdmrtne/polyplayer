@@ -142,7 +142,9 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
           </div>
   );
   const songOn = !!music?.on;
-  const speedForAll = () => {
+  const firstPhoto = items.find(x => x.type === "photo");
+  const photoSpeed = !isVideo ? speed : ((firstPhoto && readPrefs(firstPhoto.id)) || START).speed;
+  const speedForAll = (speed: number) => {
     for (const x of items) if (x.type === "photo") { const next = { ...(readPrefs(x.id) || START), speed }; writePrefs(x.id, next); savePrefs(x.id, next); }
     setSaves(n => n + 1);
   };
@@ -183,6 +185,10 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
               <button className="btn" title="Shuffle" aria-pressed={shuffle} onClick={() => { setId(m.id); setShuffle(!shuffle); }}><Icon name="shuffle" />Shuffle</button>
               <button className="btn" title="Repeat" aria-pressed={repeat !== "off"} onClick={() => setRepeat(REPEAT[(REPEAT.indexOf(repeat) + 1) % 3])}><Icon name="repeat" />Repeat: {repeat}</button>
             </div>
+            {!shared && firstPhoto && <>
+              <label className="flex items-center justify-between gap-2">Time per photo<select className="btn" value={photoSpeed} onChange={e => isVideo ? speedForAll(+e.target.value) : setSpeed(+e.target.value)}>{[2, 3, 5, 8, 10, 15].map(s => <option key={s} value={5 / s}>{s} seconds</option>)}</select></label>
+              {!isVideo && <button className="btn" onClick={() => speedForAll(speed)}>Use this time for all photos</button>}
+            </>}
             {(isVideo || !shared) && <>
               <div className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-2 md:min-w-48 md:flex-1">
 
@@ -192,10 +198,6 @@ export function RetroPlayer({ startId, shared, captions, extras, overlay, onEnd,
             </>}
             {(music || !shared) && <label className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-2 md:min-w-48 md:flex-1" title="Music volume"><span aria-hidden className="justify-self-center text-xl">♫</span>
               <input aria-label="Music volume" type="range" className="h-8 w-full" min={0} max={1} step={0.05} value={musicVolume} onChange={e => setMusicVolume(+e.target.value)} /></label>}
-            {!isVideo && !shared && <>
-              <label className="flex items-center justify-between gap-2">Time per photo<select className="btn" value={speed} onChange={e => setSpeed(+e.target.value)}>{[2, 3, 5, 8, 10, 15].map(s => <option key={s} value={5 / s}>{s} seconds</option>)}</select></label>
-              <button className="btn" onClick={speedForAll}>Use this time for all photos</button>
-            </>}
             {isVideo && <>
               <label className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-2 md:w-40" title="Speed"><svg aria-hidden className="justify-self-center" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-5" /></svg><select aria-label="Speed" className="btn w-full" value={speed} onChange={e => setSpeed(+e.target.value)}>{[0.5, 1, 1.25, 1.5, 2].map(x => <option key={x} value={x}>{x}x</option>)}</select></label>
             </>}

@@ -67,7 +67,7 @@ export const ColorCase = () => (
 );
 
 // Portrait-phone casing. x, y, width are pixels of the 941x1672 reference; "b" hearts are measured from the bottom.
-const HEARTS = [[50,68,40],[434,36,80],[841,60,42],[39,596,48,1],[859,596,48,1],[674,553,42,1],[455,524,54,1],[415,420,44,1],[54,316,50,1]];
+const HEARTS = [[50,68,40],[434,36,80],[841,60,42],[39,560,48,1],[859,560,48,1],[674,519,42,1],[455,480,54,1],[415,384,44,1],[54,280,50,1]];
 export const RefCase = () => (
   <div aria-hidden className="ref-case">
     <i className="ref-edge" /><i className="ref-body" /><i className="ref-tab" />
